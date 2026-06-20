@@ -1,0 +1,1 @@
+cmd = A12_rtTA_up_All.txt human A12_rtTA_up_All_results -start -400 -end 100 -len 8,10 -p 16
