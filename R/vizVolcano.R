@@ -1,8 +1,9 @@
-#' Create a Volcano Plot from DESeq2 Results
+#' Create a Volcano Plot from Differential Expression Results
 #'
-#' Generates a publication-quality volcano plot from DESeq2 differential
-#' expression results. Genes are colored by significance and fold-change
-#' magnitude:
+#' Generates a publication-quality volcano plot from differential expression
+#' results. Works with DESeq2, edgeR, limma, or any table containing a log2
+#' fold-change column and an adjusted p-value column. Genes are colored by
+#' significance and fold-change magnitude:
 #' \itemize{
 #'   \item \strong{Red}: significant (adjusted p < \code{padj_cutoff}) and
 #'     \code{|log2FoldChange| > lfc_threshold} (large change)
@@ -14,9 +15,17 @@
 #' Gene counts for four significant zones are annotated directly on the
 #' plot near the top of each zone.
 #'
-#' @param res A \code{data.frame} (or tibble) of DESeq2 results. Must contain
-#'   columns \code{log2FoldChange} and \code{padj}. Typically produced by
-#'   \code{DESeq2::results()} or read from a saved CSV.
+#' @param res A \code{data.frame} (or tibble) of differential expression
+#'   results. Must contain columns for log2 fold-change and adjusted p-value
+#'   (see \code{lfc_col} and \code{padj_col}). Typically produced by
+#'   \code{DESeq2::results()}, \code{edgeR::topTags()},
+#'   \code{limma::topTable()}, or read from a saved CSV.
+#' @param lfc_col Character. Column name in \code{res} containing log2
+#'   fold-change values. Default is \code{"log2FoldChange"} (DESeq2
+#'   convention). Common alternatives: \code{"logFC"} (edgeR/limma).
+#' @param padj_col Character. Column name in \code{res} containing adjusted
+#'   p-values. Default is \code{"padj"} (DESeq2 convention). Common
+#'   alternatives: \code{"FDR"} (edgeR), \code{"adj.P.Val"} (limma).
 #' @param lfc_threshold Numeric. The log2 fold-change threshold used to
 #'   separate "large" from "small" significant changes. Default is \code{1}.
 #' @param padj_cutoff Numeric. Adjusted p-value cutoff for significance.
@@ -73,16 +82,29 @@
 #'
 #' @examples
 #' \dontrun{
+#' # DESeq2 results (default column names)
 #' res <- read.csv("EUC021_LFC_AL.csv")
 #' vizVolcano(res, lfc_threshold = 1)
 #' vizVolcano(res, lfc_threshold = 0.5, padj_cutoff = 0.01)
 #' vizVolcano(res, lfc_threshold = 1, xlim = c(-6, 6), ylim = c(0, 40))
+#'
+#' # edgeR results (different column names)
+#' edger_res <- read.csv("edgeR_results.csv")
+#' vizVolcano(edger_res, lfc_col = "logFC", padj_col = "FDR",
+#'            gene_col = "gene_name")
+#'
+#' # limma results
+#' limma_res <- read.csv("limma_results.csv")
+#' vizVolcano(limma_res, lfc_col = "logFC", padj_col = "adj.P.Val",
+#'            gene_col = "Gene.symbol")
 #' }
 #'
 #' @importFrom stats complete.cases
 #' @export
 vizVolcano <- function(
   res,
+  lfc_col = "log2FoldChange",
+  padj_col = "padj",
   lfc_threshold = 1,
   padj_cutoff = 0.05,
   col_up_high = "#E41A1C",
@@ -117,25 +139,29 @@ vizVolcano <- function(
 
   # ── Validate input ────────────────────────────────────────────────────────
   if (!is.data.frame(res)) {
-    stop("'res' must be a data.frame of DESeq2 results.")
+    stop("'res' must be a data.frame of differential expression results.")
   }
 
-  required_cols <- c("log2FoldChange", "padj")
+  required_cols <- c(lfc_col, padj_col)
   missing_cols <- setdiff(required_cols, colnames(res))
   if (length(missing_cols) > 0) {
     stop(
       "Missing required column(s) in 'res': ",
       paste(missing_cols, collapse = ", "),
-      ". Expected DESeq2 results with 'log2FoldChange' and 'padj'."
+      ". Specify the correct column names via 'lfc_col' and 'padj_col'."
     )
   }
 
   # ── Prepare data ──────────────────────────────────────────────────────────
   # Remove rows with NA in key columns
-  df <- res[complete.cases(res[, c("log2FoldChange", "padj")]), ]
+  df <- res[complete.cases(res[, c(lfc_col, padj_col)]), ]
+
+  # Create internal working columns from user-specified column names
+  df$.lfc <- df[[lfc_col]]
+  df$.padj <- df[[padj_col]]
 
   # Compute -log10(padj)
-  df$neg_log10_padj <- -log10(df$padj)
+  df$neg_log10_padj <- -log10(df$.padj)
 
   # Cap Inf values (from padj == 0) to the largest finite value
   finite_vals <- df$neg_log10_padj[is.finite(df$neg_log10_padj)]
@@ -146,16 +172,16 @@ vizVolcano <- function(
 
   # ── Classify genes into 5 color categories ────────────────────────────────
   df$category <- ifelse(
-    df$padj >= padj_cutoff,
+    df$.padj >= padj_cutoff,
     "NS",
     ifelse(
-      df$log2FoldChange > lfc_threshold,
+      df$.lfc > lfc_threshold,
       "Up_High",
       ifelse(
-        df$log2FoldChange >= 0 & df$log2FoldChange <= lfc_threshold,
+        df$.lfc >= 0 & df$.lfc <= lfc_threshold,
         "Up_Low",
         ifelse(
-          df$log2FoldChange < -lfc_threshold,
+          df$.lfc < -lfc_threshold,
           "Down_High",
           "Down_Low"
         )
@@ -178,13 +204,13 @@ vizVolcano <- function(
   )
 
   # ── Count significant genes in 4 zones ────────────────────────────────────
-  sig <- df[df$padj < padj_cutoff, ]
-  n_down_high <- sum(sig$log2FoldChange < -lfc_threshold)
+  sig <- df[df$.padj < padj_cutoff, ]
+  n_down_high <- sum(sig$.lfc < -lfc_threshold)
   n_down_low <- sum(
-    sig$log2FoldChange >= -lfc_threshold & sig$log2FoldChange < 0
+    sig$.lfc >= -lfc_threshold & sig$.lfc < 0
   )
-  n_up_low <- sum(sig$log2FoldChange >= 0 & sig$log2FoldChange <= lfc_threshold)
-  n_up_high <- sum(sig$log2FoldChange > lfc_threshold)
+  n_up_low <- sum(sig$.lfc >= 0 & sig$.lfc <= lfc_threshold)
+  n_up_high <- sum(sig$.lfc > lfc_threshold)
   n_ns <- sum(df$category == "NS")
 
   # ── Determine axis limits for annotation placement ────────────────────────
@@ -193,8 +219,8 @@ vizVolcano <- function(
     x_lo <- xlim[1]
     x_hi <- xlim[2]
   } else {
-    x_lo <- min(df$log2FoldChange, na.rm = TRUE)
-    x_hi <- max(df$log2FoldChange, na.rm = TRUE)
+    x_lo <- min(df$.lfc, na.rm = TRUE)
+    x_hi <- max(df$.lfc, na.rm = TRUE)
   }
   if (!is.null(ylim)) {
     y_lo <- ylim[1]
@@ -206,7 +232,7 @@ vizVolcano <- function(
 
   # ── Clamp data to axis limits so out-of-range points appear at edges ──────
   if (!is.null(xlim)) {
-    df$log2FoldChange <- pmax(pmin(df$log2FoldChange, x_hi), x_lo)
+    df$.lfc <- pmax(pmin(df$.lfc, x_hi), x_lo)
   }
   if (!is.null(ylim)) {
     df$neg_log10_padj <- pmax(pmin(df$neg_log10_padj, y_hi), y_lo)
@@ -265,7 +291,7 @@ vizVolcano <- function(
   p <- ggplot2::ggplot(
     df,
     ggplot2::aes(
-      x = .data$log2FoldChange,
+      x = .data$.lfc,
       y = .data$neg_log10_padj,
       color = .data$category
     )
@@ -412,20 +438,20 @@ vizVolcano <- function(
     genes_to_label <- label_genes
   }
   if (top_n_labels > 0) {
-    sig_df <- df[df$padj < padj_cutoff, ]
+    sig_df <- df[df$.padj < padj_cutoff, ]
 
     # Top N up-regulated
-    sig_up <- sig_df[sig_df$log2FoldChange > 0, ]
+    sig_up <- sig_df[sig_df$.lfc > 0, ]
     if (nrow(sig_up) > 0) {
-      top_up <- sig_up[order(sig_up$padj, decreasing = FALSE), ]
+      top_up <- sig_up[order(sig_up$.padj, decreasing = FALSE), ]
       top_genes_up <- head(top_up[[gene_col]], top_n_labels)
       genes_to_label <- unique(c(genes_to_label, top_genes_up))
     }
 
     # Top N down-regulated
-    sig_down <- sig_df[sig_df$log2FoldChange < 0, ]
+    sig_down <- sig_df[sig_df$.lfc < 0, ]
     if (nrow(sig_down) > 0) {
-      top_down <- sig_down[order(sig_down$padj, decreasing = FALSE), ]
+      top_down <- sig_down[order(sig_down$.padj, decreasing = FALSE), ]
       top_genes_down <- head(top_down[[gene_col]], top_n_labels)
       genes_to_label <- unique(c(genes_to_label, top_genes_down))
     }

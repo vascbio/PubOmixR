@@ -2,10 +2,12 @@
 % Please edit documentation in R/vizVolcano.R
 \name{vizVolcano}
 \alias{vizVolcano}
-\title{Create a Volcano Plot from DESeq2 Results}
+\title{Create a Volcano Plot from Differential Expression Results}
 \usage{
 vizVolcano(
   res,
+  lfc_col = "log2FoldChange",
+  padj_col = "padj",
   lfc_threshold = 1,
   padj_cutoff = 0.05,
   col_up_high = "#E41A1C",
@@ -18,7 +20,7 @@ vizVolcano(
   border_width = 0.2,
   count_y_position = 0.95,
   shade_alpha = 0.04,
-  label_size = 3,
+  label_size = 4,
   full_border = TRUE,
   top_n_labels = 10,
   label_arrows = TRUE,
@@ -32,9 +34,19 @@ vizVolcano(
 )
 }
 \arguments{
-\item{res}{A \code{data.frame} (or tibble) of DESeq2 results. Must contain
-columns \code{log2FoldChange} and \code{padj}. Typically produced by
-\code{DESeq2::results()} or read from a saved CSV.}
+\item{res}{A \code{data.frame} (or tibble) of differential expression
+results. Must contain columns for log2 fold-change and adjusted p-value
+(see \code{lfc_col} and \code{padj_col}). Typically produced by
+\code{DESeq2::results()}, \code{edgeR::topTags()},
+\code{limma::topTable()}, or read from a saved CSV.}
+
+\item{lfc_col}{Character. Column name in \code{res} containing log2
+fold-change values. Default is \code{"log2FoldChange"} (DESeq2
+convention). Common alternatives: \code{"logFC"} (edgeR/limma).}
+
+\item{padj_col}{Character. Column name in \code{res} containing adjusted
+p-values. Default is \code{"padj"} (DESeq2 convention). Common
+alternatives: \code{"FDR"} (edgeR), \code{"adj.P.Val"} (limma).}
 
 \item{lfc_threshold}{Numeric. The log2 fold-change threshold used to
 separate "large" from "small" significant changes. Default is \code{1}.}
@@ -114,9 +126,10 @@ A \code{ggplot} object (invisibly). The plot is drawn as a side
 effect.
 }
 \description{
-Generates a publication-quality volcano plot from DESeq2 differential
-expression results. Genes are colored by significance and fold-change
-magnitude:
+Generates a publication-quality volcano plot from differential expression
+results. Works with DESeq2, edgeR, limma, or any table containing a log2
+fold-change column and an adjusted p-value column. Genes are colored by
+significance and fold-change magnitude:
 \itemize{
 \item \strong{Red}: significant (adjusted p < \code{padj_cutoff}) and
 \code{|log2FoldChange| > lfc_threshold} (large change)
@@ -131,10 +144,21 @@ plot near the top of each zone.
 }
 \examples{
 \dontrun{
+# DESeq2 results (default column names)
 res <- read.csv("EUC021_LFC_AL.csv")
 vizVolcano(res, lfc_threshold = 1)
 vizVolcano(res, lfc_threshold = 0.5, padj_cutoff = 0.01)
 vizVolcano(res, lfc_threshold = 1, xlim = c(-6, 6), ylim = c(0, 40))
+
+# edgeR results (different column names)
+edger_res <- read.csv("edgeR_results.csv")
+vizVolcano(edger_res, lfc_col = "logFC", padj_col = "FDR",
+           gene_col = "gene_name")
+
+# limma results
+limma_res <- read.csv("limma_results.csv")
+vizVolcano(limma_res, lfc_col = "logFC", padj_col = "adj.P.Val",
+           gene_col = "Gene.symbol")
 }
 
 }
