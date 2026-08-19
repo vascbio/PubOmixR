@@ -54,7 +54,7 @@
 #' @param xlab Character. X-axis label.
 #'   Default is \code{"Rank"}.
 #' @param ylab Expression or character. Y-axis label.
-#'   Default uses \code{expression(-log[10]~italic(p.adjust))}.
+#'   Default uses \code{expression(-log[10]~italic(FDR))}.
 #'
 #' @return A \code{ggplot} object (invisibly). The plot is drawn as a
 #'   side effect.
@@ -89,7 +89,7 @@ vizRankScatter <- function(
   full_border = TRUE,
   title = "Rank Scatter Plot",
   xlab = "Rank",
-  ylab = expression(-log[10] ~ italic(p.adjust))
+  ylab = expression(-log[10] ~ italic(FDR))
 ) {
   # ── Check that ggplot2 is available ──────────────────────────────────────
   if (!requireNamespace("ggplot2", quietly = TRUE)) {
