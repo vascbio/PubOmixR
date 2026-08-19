@@ -22,6 +22,8 @@
 #'   plot. Default is \code{"motif.name"}.
 #' @param padj_cutoff Numeric. Adjusted p-value cutoff for significance
 #'   coloring. Default is \code{0.05}.
+#' @param features_to_label Character vector. Specific genes or motifs to
+#'   label. If provided, overrides \code{top_n_labels}. Default is \code{NULL}.
 #' @param ymax_up Numeric. Maximum y-axis limit for up-regulated features.
 #'   Default is \code{NULL} (automatic).
 #' @param ymax_down Numeric. Maximum y-axis limit for down-regulated features.
@@ -74,6 +76,7 @@ vizRankScatter <- function(
   padj_col = "p.adjust",
   label_col = "motif.name",
   padj_cutoff = 0.05,
+  features_to_label = NULL,
   ymax_up = NULL,
   ymax_down = NULL,
   top_n_labels = 10,
@@ -305,18 +308,25 @@ vizRankScatter <- function(
   if (!is.null(ymax_down)) p <- p + ggplot2::expand_limits(y = -ymax_down)
 
   # ── Optional labels ────────────────────────────────────────────────────
-  if (top_n_labels > 0 && label_col %in% colnames(combined)) {
-    # Top N significant up-regulated (smallest padj)
-    sig_up <- combined[combined$color_group == "Up", ]
-    sig_up <- sig_up[order(sig_up[[padj_col]]), ]
-    label_up <- utils::head(sig_up, top_n_labels)
+  if (label_col %in% colnames(combined)) {
+    label_df <- data.frame()
 
-    # Top N significant down-regulated (smallest padj)
-    sig_down <- combined[combined$color_group == "Down", ]
-    sig_down <- sig_down[order(sig_down[[padj_col]]), ]
-    label_down <- utils::head(sig_down, top_n_labels)
+    if (!is.null(features_to_label)) {
+      # Label designated features
+      label_df <- combined[combined[[label_col]] %in% features_to_label, ]
+    } else if (top_n_labels > 0) {
+      # Top N significant up-regulated (smallest padj)
+      sig_up <- combined[combined$color_group == "Up", ]
+      sig_up <- sig_up[order(sig_up[[padj_col]]), ]
+      label_up <- utils::head(sig_up, top_n_labels)
 
-    label_df <- rbind(label_up, label_down)
+      # Top N significant down-regulated (smallest padj)
+      sig_down <- combined[combined$color_group == "Down", ]
+      sig_down <- sig_down[order(sig_down[[padj_col]]), ]
+      label_down <- utils::head(sig_down, top_n_labels)
+
+      label_df <- rbind(label_up, label_down)
+    }
 
     if (nrow(label_df) > 0) {
       # Helper to darken colours for labels
