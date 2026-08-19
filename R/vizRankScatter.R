@@ -22,6 +22,10 @@
 #'   plot. Default is \code{"motif.name"}.
 #' @param padj_cutoff Numeric. Adjusted p-value cutoff for significance
 #'   coloring. Default is \code{0.05}.
+#' @param ymax_up Numeric. Maximum y-axis limit for up-regulated features.
+#'   Default is \code{NULL} (automatic).
+#' @param ymax_down Numeric. Maximum y-axis limit for down-regulated features.
+#'   Default is \code{NULL} (automatic).
 #' @param top_n_labels Integer. Number of most significant features to
 #'   label in each direction (up and down). Default is \code{10}.
 #' @param col_up Character. Color for significant up-regulated points.
@@ -70,6 +74,8 @@ vizRankScatter <- function(
   padj_col = "p.adjust",
   label_col = "motif.name",
   padj_cutoff = 0.05,
+  ymax_up = NULL,
+  ymax_down = NULL,
   top_n_labels = 10,
   col_up = "#E41A1C",
   col_down = "#1F78B4",
@@ -120,6 +126,7 @@ vizRankScatter <- function(
   up$neg_log10_padj <- -log10(up[[padj_col]])
   up$direction <- "Up"
   up$color_group <- ifelse(up[[padj_col]] < padj_cutoff, "Up", "NS")
+  n_sig_up <- sum(up$color_group == "Up")
 
   # ── Prepare down-regulated data ─────────────────────────────────────────
   # Rank 1 = most significant, plotted near center (negative x)
@@ -132,6 +139,7 @@ vizRankScatter <- function(
   down$neg_log10_padj <- -(-log10(down[[padj_col]]))
   down$direction <- "Down"
   down$color_group <- ifelse(down[[padj_col]] < padj_cutoff, "Down", "NS")
+  n_sig_down <- sum(down$color_group == "Down")
 
   # ── Combine ─────────────────────────────────────────────────────────────
   combined <- rbind(up, down)
@@ -148,6 +156,13 @@ vizRankScatter <- function(
       max_abs_finite * 1.05
     combined$neg_log10_padj[combined$neg_log10_padj == -Inf] <-
       -max_abs_finite * 1.05
+  }
+
+  if (!is.null(ymax_up)) {
+    combined$neg_log10_padj[combined$direction == "Up" & combined$neg_log10_padj > ymax_up] <- ymax_up
+  }
+  if (!is.null(ymax_down)) {
+    combined$neg_log10_padj[combined$direction == "Down" & combined$neg_log10_padj < -ymax_down] <- -ymax_down
   }
 
   # Plot non-significant points behind significant ones
@@ -201,7 +216,17 @@ vizRankScatter <- function(
       breaks = c(-n_down, n_up),
       labels = c("1", "1")
     ) +
-    ggplot2::scale_y_continuous(labels = function(y) abs(y)) +
+    ggplot2::scale_y_continuous(
+      labels = function(y) abs(y),
+      breaks = function(limits) {
+        brks <- pretty(limits)
+        if (max(brks) <= 0 && limits[2] > 0) brks <- c(brks, limits[2])
+        if (min(brks) >= 0 && limits[1] < 0) brks <- c(brks, limits[1])
+        if (!is.null(ymax_up)) brks <- c(brks, ymax_up)
+        if (!is.null(ymax_down)) brks <- c(brks, -ymax_down)
+        sort(unique(brks))
+      }
+    ) +
     # Reference lines at origin
     ggplot2::geom_hline(
       yintercept = 0,
@@ -256,7 +281,7 @@ vizRankScatter <- function(
       "text",
       x = 0,
       y = Inf,
-      label = "Up",
+      label = sprintf("Up (%d)", n_sig_up),
       color = col_up,
       hjust = -0.2,
       vjust = 1.5,
@@ -268,13 +293,16 @@ vizRankScatter <- function(
       "text",
       x = 0,
       y = -Inf,
-      label = "Down",
+      label = sprintf("Down (%d)", n_sig_down),
       color = col_down,
       hjust = 1.2,
       vjust = -0.5,
       size = 5,
       fontface = "bold"
     )
+
+  if (!is.null(ymax_up)) p <- p + ggplot2::expand_limits(y = ymax_up)
+  if (!is.null(ymax_down)) p <- p + ggplot2::expand_limits(y = -ymax_down)
 
   # ── Optional labels ────────────────────────────────────────────────────
   if (top_n_labels > 0 && label_col %in% colnames(combined)) {
@@ -348,8 +376,6 @@ vizRankScatter <- function(
   }
 
   # ── Print summary ──────────────────────────────────────────────────────
-  n_sig_up <- sum(combined$color_group == "Up")
-  n_sig_down <- sum(combined$color_group == "Down")
   n_ns <- sum(combined$color_group == "NS")
 
   message(
