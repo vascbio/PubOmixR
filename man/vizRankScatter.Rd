@@ -9,18 +9,24 @@ vizRankScatter(
   down_df,
   padj_col = "p.adjust",
   label_col = "motif.name",
+  padj_cutoff = 0.05,
+  features_to_label = NULL,
+  ymax_up = NULL,
+  ymax_down = NULL,
   top_n_labels = 10,
   col_up = "#E41A1C",
   col_down = "#1F78B4",
+  col_ns = "grey70",
   point_size = 2,
   point_alpha = 0.7,
   label_size = 3.5,
   label_arrows = TRUE,
+  shade_alpha = 0.06,
   border_width = 0.2,
   full_border = TRUE,
   title = "Rank Scatter Plot",
   xlab = "Rank",
-  ylab = expression(-log[10] ~ italic(p.adjust))
+  ylab = expression(-log[10] ~ italic(FDR))
 )
 }
 \arguments{
@@ -36,14 +42,29 @@ Default is \code{"p.adjust"}.}
 \item{label_col}{Character. Column name used to label points on the
 plot. Default is \code{"motif.name"}.}
 
+\item{padj_cutoff}{Numeric. Adjusted p-value cutoff for significance
+coloring. Default is \code{0.05}.}
+
+\item{features_to_label}{Character vector. Specific genes or motifs to
+label. If provided, overrides \code{top_n_labels}. Default is \code{NULL}.}
+
+\item{ymax_up}{Numeric. Maximum y-axis limit for up-regulated features.
+Default is \code{NULL} (automatic).}
+
+\item{ymax_down}{Numeric. Maximum y-axis limit for down-regulated features.
+Default is \code{NULL} (automatic).}
+
 \item{top_n_labels}{Integer. Number of most significant features to
 label in each direction (up and down). Default is \code{10}.}
 
-\item{col_up}{Character. Color for up-regulated points.
+\item{col_up}{Character. Color for significant up-regulated points.
 Default is \code{"#E41A1C"} (red).}
 
-\item{col_down}{Character. Color for down-regulated points.
+\item{col_down}{Character. Color for significant down-regulated points.
 Default is \code{"#1F78B4"} (blue).}
+
+\item{col_ns}{Character. Color for non-significant points.
+Default is \code{"grey70"}.}
 
 \item{point_size}{Numeric. Size of the scatter points.
 Default is \code{2}.}
@@ -56,6 +77,9 @@ Default is \code{3.5}.}
 
 \item{label_arrows}{Logical. Whether to use arrows to connect labels
 to their points. Default is \code{TRUE}.}
+
+\item{shade_alpha}{Numeric. Alpha transparency for the significance
+region shading (0 = invisible, 1 = opaque). Default is \code{0.06}.}
 
 \item{border_width}{Numeric. Line width for axis lines and panel
 border. Default is \code{0.2}.}
@@ -71,7 +95,7 @@ Default is \code{"Rank Scatter Plot"}.}
 Default is \code{"Rank"}.}
 
 \item{ylab}{Expression or character. Y-axis label.
-Default uses \code{expression(-log[10]~italic(p.adjust))}.}
+Default uses \code{expression(-log[10]~italic(FDR))}.}
 }
 \value{
 A \code{ggplot} object (invisibly). The plot is drawn as a
@@ -81,9 +105,14 @@ side effect.
 Generates a publication-quality scatter plot that visualizes both up- and
 down-regulated genes (or motifs) by their significance rank and adjusted
 p-value. Each dataframe is ranked separately by \code{p.adjust} in
-ascending order. For the down-regulated set, both the rank and the
-\code{-log10(p.adjust)} are negated so that up- and down-regulated
-features occupy opposite sides of the plot.
+ascending order (rank 1 = most significant). The x-axis shows rank
+(rank 1 at the far right/left edges, increasing inward) and the
+y-axis shows \code{-log10(p.adjust)} (positive for up, negated for
+down). This produces a characteristic curve where the most significant
+features appear at the top-right / bottom-left with high
+\code{|-log10(p.adjust)|} and curve inward toward the center.
+Only features passing the significance cutoff
+are colored; non-significant features are shown in grey.
 }
 \examples{
 \dontrun{

@@ -2,6 +2,8 @@
 
 export(HomerData)
 export(readHomerDir)
+export(runEnrichment)
+export(vizEnrichment)
 export(vizHomerBar)
 export(vizRankScatter)
 export(vizVolcano)

@@ -76,6 +76,37 @@ vizVolcano(res,
            col_down_high = "#4393C3")
 ```
 
+## Usage: Enrichment Analysis (ORA & GSEA)
+
+The `runEnrichment()` and `vizEnrichment()` functions provide an elegant workflow to run and visualize Over-Representation Analysis (ORA) or Gene Set Enrichment Analysis (GSEA). It supports automated GO simplification, multiple visualization types, and ensures publication-ready aesthetics with zero friction.
+
+```r
+library(PubOmixR)
+res <- read.csv("deseq2_results.csv")
+
+# 1. Run GSEA using fgsea (with automatic GO term simplification)
+gsea_res <- runEnrichment(res, method = "fgsea", geneset = "GO", subcategory = "BP",
+                          simplify = TRUE, simplify_cutoff = 0.7,
+                          gene_col = "Symbol", lfc_col = "log2FoldChange",
+                          padj_col = "padj", pvalue_col = "pvalue")
+
+# 2. Visualize GSEA results
+vizEnrichment(gsea_res, type = "volcano") # Volcano plot (labels top N)
+vizEnrichment(gsea_res, type = "bar")     # Divergent bar plot
+vizEnrichment(gsea_res, type = "ridge")   # Joyplot/ridge plot
+
+# 3. Run ORA (split into up- and down-regulated automatically)
+ora_res <- runEnrichment(res, method = "gost", geneset = "KEGG",
+                         lfc_threshold = 1, padj_cutoff = 0.05)
+
+# 4. Visualize ORA results
+vizEnrichment(ora_res, type = "dot")      # Side-by-side dot plots
+vizEnrichment(ora_res, type = "bar")      # Mirrored divergent bar plot
+
+# Tip: Use xlim and ylim in vizEnrichment() to prevent label clipping
+vizEnrichment(gsea_res, type = "bar", xlim = c(-3, 3))
+```
+
 ## Expected HOMER Directory Structure
 
 The HOMER output directory should contain:

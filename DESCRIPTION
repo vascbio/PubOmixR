@@ -1,5 +1,5 @@
 Package: PubOmixR
-Title: Visualization of HOMER Known Motif Discovery Results
+Title: Publication-Quality Omics Visualization and Enrichment Analysis
 Version: 0.1.0
 Authors@R: 
     person("Juanjose", email = "vascbiolab@gmail.com", role = c("aut", "cre"))
@@ -8,7 +8,9 @@ Description: Parses and visualizes HOMER known motif discovery results and
     to store parsed results and functions to create publication-quality
     ComplexHeatmap visualizations including motif rank, transcription factor
     names, motif logos, significance (-log P-value), and target percentage
-    bar plots. Also provides volcano plot visualization for DESeq2 results.
+    bar plots. Also provides volcano plot visualization for DESeq2 results
+    and gene set enrichment analysis (ORA via gprofiler2 or clusterProfiler,
+    and GSEA via fgsea).
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
@@ -22,6 +24,18 @@ Imports:
 Suggests:
     rsvg,
     ggrepel,
+    gprofiler2,
+    fgsea,
+    clusterProfiler,
+    geneset,
+    msigdbr,
+    AnnotationDbi,
+    org.Hs.eg.db,
+    org.Mm.eg.db,
+    patchwork,
+    ggridges,
+    data.table,
+    tibble,
     testthat (>= 3.0.0)
 biocViews: Visualization, MotifDiscovery
 Config/roxygen2/version: 8.0.0
