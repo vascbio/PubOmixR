@@ -50,6 +50,8 @@
 #' @param label_terms Character vector or \code{NULL}. Specific term names to
 #'   label in the GSEA volcano plot. If provided, these are labelled in
 #'   addition to the top N terms. Default \code{NULL}.
+#' @param label_wrap Integer. The maximum line length for term labels. Longer
+#'   labels will be wrapped to multiple lines. Default \code{40}.
 #' @param xlim Numeric vector of length 2 or \code{NULL}. Custom x-axis limits.
 #' @param ylim Numeric vector of length 2 or \code{NULL}. Custom y-axis limits.
 #' @param ... Additional graphical arguments passed to underlying geoms.
@@ -72,23 +74,34 @@
 #' }
 #'
 #' @export
-vizEnrichment <- function(res, type = NULL, showCategory = 10,
-                          geneset_label = NULL,
-                          top_n_labels = 5, label_terms = NULL, 
-                          xlim = NULL, ylim = NULL, ...) {
-
+vizEnrichment <- function(
+  res,
+  type = NULL,
+  showCategory = 10,
+  geneset_label = NULL,
+  top_n_labels = 5,
+  label_terms = NULL,
+  label_wrap = 40,
+  xlim = NULL,
+  ylim = NULL,
+  ...
+) {
   # ── Determine if input is ORA or GSEA ──────────────────────────────────────
   is_gsea <- is.list(res) && "ranks" %in% names(res) && "result" %in% names(res)
   is_ora_split <- is.list(res) && "up" %in% names(res) && "down" %in% names(res)
 
   if (!is_gsea && !is_ora_split) {
-    stop("Input 'res' must be the list output from runEnrichment(). ",
-         "Ensure ORA results were run with split_by_direction = TRUE.")
+    stop(
+      "Input 'res' must be the list output from runEnrichment(). ",
+      "Ensure ORA results were run with split_by_direction = TRUE."
+    )
   }
 
   # ── Dispatch GSEA ──────────────────────────────────────────────────────────
   if (is_gsea) {
-    if (is.null(type)) type <- "volcano"
+    if (is.null(type)) {
+      type <- "volcano"
+    }
     type <- match.arg(tolower(type), c("volcano", "ridge", "bar"))
 
     # Auto-detect geneset_label from source column if available
@@ -97,23 +110,43 @@ vizEnrichment <- function(res, type = NULL, showCategory = 10,
     }
 
     if (type == "volcano") {
-      return(.viz_gsea_volcano(res$result,
-                               top_n_labels = top_n_labels,
-                               label_terms = label_terms,
-                               xlim = xlim, ylim = ylim, ...))
+      return(.viz_gsea_volcano(
+        res$result,
+        top_n_labels = top_n_labels,
+        label_terms = label_terms,
+        label_wrap = label_wrap,
+        xlim = xlim,
+        ylim = ylim,
+        ...
+      ))
     } else if (type == "ridge") {
-      return(.viz_gsea_ridge(res$result, res$ranks, showCategory, 
-                             xlim = xlim, ylim = ylim, ...))
+      return(.viz_gsea_ridge(
+        res$result,
+        res$ranks,
+        showCategory,
+        label_wrap = label_wrap,
+        xlim = xlim,
+        ylim = ylim,
+        ...
+      ))
     } else if (type == "bar") {
-      return(.viz_gsea_bar(res$result, showCategory,
-                           geneset_label = geneset_label,
-                           xlim = xlim, ylim = ylim, ...))
+      return(.viz_gsea_bar(
+        res$result,
+        showCategory,
+        geneset_label = geneset_label,
+        label_wrap = label_wrap,
+        xlim = xlim,
+        ylim = ylim,
+        ...
+      ))
     }
   }
 
   # ── Dispatch ORA ───────────────────────────────────────────────────────────
   if (is_ora_split) {
-    if (is.null(type)) type <- "dot"
+    if (is.null(type)) {
+      type <- "dot"
+    }
     type <- match.arg(tolower(type), c("dot", "bar"))
 
     # Parse and standardize ORA data structures
@@ -139,12 +172,26 @@ vizEnrichment <- function(res, type = NULL, showCategory = 10,
     }
 
     if (type == "bar") {
-      return(.viz_ora_bar(up_data, dn_data, showCategory,
-                          geneset_label = geneset_label,
-                          xlim = xlim, ylim = ylim, ...))
+      return(.viz_ora_bar(
+        up_data,
+        dn_data,
+        showCategory,
+        geneset_label = geneset_label,
+        label_wrap = label_wrap,
+        xlim = xlim,
+        ylim = ylim,
+        ...
+      ))
     } else if (type == "dot") {
-      return(.viz_ora_dot(up_data, dn_data, showCategory,
-                          xlim = xlim, ylim = ylim, ...))
+      return(.viz_ora_dot(
+        up_data,
+        dn_data,
+        showCategory,
+        label_wrap = label_wrap,
+        xlim = xlim,
+        ylim = ylim,
+        ...
+      ))
     }
   }
 }
@@ -155,23 +202,28 @@ vizEnrichment <- function(res, type = NULL, showCategory = 10,
 # ============================================================================
 
 .parse_ora_data <- function(ora_res) {
-  if (is.null(ora_res)) return(NULL)
+  if (is.null(ora_res)) {
+    return(NULL)
+  }
 
   if (is.list(ora_res) && "result" %in% names(ora_res)) {
     df <- ora_res$result
-    if (is.null(df) || nrow(df) == 0) return(NULL)
+    if (is.null(df) || nrow(df) == 0) {
+      return(NULL)
+    }
 
     std_df <- data.frame(
       term_name = df$term_name,
-      padj      = df$p_value,
-      count     = df$intersection_size,
-      ratio     = df$intersection_size / df$query_size,
+      padj = df$p_value,
+      count = df$intersection_size,
+      ratio = df$intersection_size / df$query_size,
       stringsAsFactors = FALSE
     )
-
   } else if (is.data.frame(ora_res)) {
     df <- ora_res
-    if (nrow(df) == 0) return(NULL)
+    if (nrow(df) == 0) {
+      return(NULL)
+    }
 
     ratio_num <- sapply(df$GeneRatio, function(x) {
       parts <- as.numeric(strsplit(x, "/", fixed = TRUE)[[1]])
@@ -180,9 +232,9 @@ vizEnrichment <- function(res, type = NULL, showCategory = 10,
 
     std_df <- data.frame(
       term_name = df$term_name,
-      padj      = df$p.adjust,
-      count     = df$Count,
-      ratio     = unname(ratio_num),
+      padj = df$p.adjust,
+      count = df$Count,
+      ratio = unname(ratio_num),
       stringsAsFactors = FALSE
     )
   } else {
@@ -193,21 +245,30 @@ vizEnrichment <- function(res, type = NULL, showCategory = 10,
 }
 
 .filter_top_ora <- function(df, n) {
-  if (is.null(df) || nrow(df) == 0) return(NULL)
+  if (is.null(df) || nrow(df) == 0) {
+    return(NULL)
+  }
   df <- df[order(df$padj), ]
-  if (nrow(df) > n) df <- df[1:n, ]
+  if (nrow(df) > n) {
+    df <- df[1:n, ]
+  }
   return(df)
 }
 
 .extract_source_label <- function(ora_res) {
-  if (is.null(ora_res)) return(NULL)
+  if (is.null(ora_res)) {
+    return(NULL)
+  }
   if (is.list(ora_res) && "result" %in% names(ora_res)) {
     df <- ora_res$result
     if (!is.null(df) && "source" %in% colnames(df) && nrow(df) > 0) {
       return(df$source[1])
     }
-  } else if (is.data.frame(ora_res) && "source" %in% colnames(ora_res) &&
-             nrow(ora_res) > 0) {
+  } else if (
+    is.data.frame(ora_res) &&
+      "source" %in% colnames(ora_res) &&
+      nrow(ora_res) > 0
+  ) {
     return(ora_res$source[1])
   }
   return(NULL)
@@ -215,23 +276,48 @@ vizEnrichment <- function(res, type = NULL, showCategory = 10,
 
 # Helper: scientific notation label formatter (plain text, e.g. "1.0e-69")
 .sci_label <- function(x) {
-  ifelse(is.na(x), NA_character_,
-         formatC(x, format = "e", digits = 1))
+  ifelse(is.na(x), NA_character_, formatC(x, format = "e", digits = 1))
 }
 
 # Helper: superscript-style scientific notation labels (e.g. 10^-69)
 .sci_label_expr <- function(x) {
-  parse(text = ifelse(
-    is.na(x) | x <= 0, "NA",
-    paste0("10^{", floor(log10(x)), "}")
-  ))
+  parse(
+    text = ifelse(
+      is.na(x) | x <= 0,
+      "NA",
+      paste0("10^{", floor(log10(x)), "}")
+    )
+  )
 }
 
 # Helper: wrap long text to a target width
 .wrap_text <- function(x, width = 40) {
-  vapply(x, function(s) {
-    paste(strwrap(s, width = width), collapse = "\n")
-  }, character(1), USE.NAMES = FALSE)
+  vapply(
+    x,
+    function(s) {
+      paste(strwrap(s, width = width), collapse = "\n")
+    },
+    character(1),
+    USE.NAMES = FALSE
+  )
+}
+
+# Helper: Add alternating background stripes for discrete y-axes
+.add_stripes <- function(n_levels) {
+  if (n_levels <= 1) return(NULL)
+  idx <- seq(1, n_levels, by = 2)
+  lapply(idx, function(i) {
+    ggplot2::annotate(
+      "rect",
+      xmin = -Inf,
+      xmax = Inf,
+      ymin = i - 0.5,
+      ymax = i + 0.5,
+      fill = "grey93",
+      color = NA,
+      alpha = 0.5
+    )
+  })
 }
 
 # Standard cowplot-style theme used across all plots
@@ -240,8 +326,11 @@ vizEnrichment <- function(res, type = NULL, showCategory = 10,
     ggplot2::theme(
       plot.title = ggplot2::element_text(hjust = 0.5),
       axis.line = ggplot2::element_blank(),
-      panel.border = ggplot2::element_rect(color = "black", fill = NA,
-                                           linewidth = 1),
+      panel.border = ggplot2::element_rect(
+        color = "black",
+        fill = NA,
+        linewidth = 1
+      ),
       axis.text = ggplot2::element_text(size = 13, color = "black"),
       axis.ticks = ggplot2::element_line(color = "black", linewidth = 1),
       axis.ticks.length = ggplot2::unit(4, "pt"),
@@ -255,18 +344,29 @@ vizEnrichment <- function(res, type = NULL, showCategory = 10,
 # Plotting functions: ORA
 # ============================================================================
 
-.viz_ora_bar <- function(up_data, dn_data, n, geneset_label = NULL, xlim = NULL, ylim = NULL, ...) {
+.viz_ora_bar <- function(
+  up_data,
+  dn_data,
+  n,
+  geneset_label = NULL,
+  label_wrap = 40,
+  xlim = NULL,
+  ylim = NULL,
+  ...
+) {
   up_top <- .filter_top_ora(up_data, n)
   dn_top <- .filter_top_ora(dn_data, n)
 
   if (!is.null(up_top)) {
     up_top$direction <- "Up"
     up_top$score <- -log10(up_top$padj)
+    up_top$term_name <- .wrap_text(up_top$term_name, width = label_wrap)
     up_top$plot_label <- up_top$term_name
   }
   if (!is.null(dn_top)) {
     dn_top$direction <- "Down"
     dn_top$score <- log10(dn_top$padj)
+    dn_top$term_name <- .wrap_text(dn_top$term_name, width = label_wrap)
     dn_top$plot_label <- dn_top$term_name
   }
 
@@ -287,8 +387,10 @@ vizEnrichment <- function(res, type = NULL, showCategory = 10,
   }
 
   plot_data <- plot_data[order(plot_data$score), ]
-  plot_data$plot_label <- factor(plot_data$plot_label,
-                                 levels = unique(plot_data$plot_label))
+  plot_data$plot_label <- factor(
+    plot_data$plot_label,
+    levels = unique(plot_data$plot_label)
+  )
 
   max_score <- max(abs(plot_data$score), na.rm = TRUE)
 
@@ -297,22 +399,28 @@ vizEnrichment <- function(res, type = NULL, showCategory = 10,
   # Build text nudge for labels next to bars
   plot_data$hjust <- ifelse(plot_data$direction == "Up", 1, 0)
   plot_data$nudge <- ifelse(plot_data$direction == "Up", -0.3, 0.3)
-  
+
   if (is.null(xlim)) {
     limits_x <- c(-max_score * 1.05, max_score * 1.05)
   } else {
     limits_x <- xlim
   }
 
-  p <- ggplot2::ggplot(plot_data, ggplot2::aes(x = score, y = plot_label,
-                                          fill = direction)) +
+  p <- ggplot2::ggplot(
+    plot_data,
+    ggplot2::aes(x = score, y = plot_label, fill = direction)
+  ) +
+    .add_stripes(length(levels(plot_data$plot_label))) +
     ggplot2::geom_col(width = 0.7) +
     ggplot2::geom_text(
       ggplot2::aes(x = nudge, label = term_name, hjust = hjust),
-      size = 3.5, color = "black"
+      size = 3.5,
+      color = "black"
     ) +
-    ggplot2::scale_fill_manual(values = c("Up" = "#E41A1C", "Down" = "#1F78B4"),
-                               guide = "none") +
+    ggplot2::scale_fill_manual(
+      values = c("Up" = "#E41A1C", "Down" = "#1F78B4"),
+      guide = "none"
+    ) +
     ggplot2::labs(
       x = bquote("-log"[10] ~ italic("FDR")),
       y = ylab
@@ -326,16 +434,20 @@ vizEnrichment <- function(res, type = NULL, showCategory = 10,
       axis.text.y = ggplot2::element_blank(),
       axis.ticks.y = ggplot2::element_blank()
     )
-    
-  if (!is.null(ylim)) p <- p + ggplot2::coord_cartesian(ylim = ylim)
+
+  if (!is.null(ylim)) {
+    p <- p + ggplot2::coord_cartesian(ylim = ylim)
+  }
   p
 }
 
 
-.viz_ora_dot <- function(up_data, dn_data, n, xlim = NULL, ylim = NULL, ...) {
+.viz_ora_dot <- function(up_data, dn_data, n, label_wrap = 40, xlim = NULL, ylim = NULL, ...) {
   if (!requireNamespace("patchwork", quietly = TRUE)) {
-    stop("Package 'patchwork' is required to combine dot plots. ",
-         "Install it with: install.packages('patchwork')")
+    stop(
+      "Package 'patchwork' is required to combine dot plots. ",
+      "Install it with: install.packages('patchwork')"
+    )
   }
 
   up_top <- .filter_top_ora(up_data, n)
@@ -343,17 +455,26 @@ vizEnrichment <- function(res, type = NULL, showCategory = 10,
 
   .make_panel <- function(df, title, color) {
     if (is.null(df) || nrow(df) == 0) {
-      return(ggplot2::ggplot() + ggplot2::theme_void() +
-               ggplot2::ggtitle(title))
+      return(
+        ggplot2::ggplot() + ggplot2::theme_void() + ggplot2::ggtitle(title)
+      )
     }
+
+    # Wrap term names
+    df$term_name <- .wrap_text(df$term_name, width = label_wrap)
 
     # Order by gene ratio (ascending so highest ratio at the top)
     df <- df[order(df$ratio), ]
     df$term_name <- factor(df$term_name, levels = unique(df$term_name))
 
     p <- ggplot2::ggplot(df, ggplot2::aes(x = ratio, y = term_name)) +
-      ggplot2::geom_point(ggplot2::aes(size = count, fill = padj), shape = 21,
-                          color = "black", stroke = 0.5) +
+      .add_stripes(length(levels(df$term_name))) +
+      ggplot2::geom_point(
+        ggplot2::aes(size = count, fill = padj),
+        shape = 21,
+        color = "black",
+        stroke = 0.5
+      ) +
       ggplot2::scale_fill_gradientn(
         colors = c(color, "#FFFFFF"),
         name = expression(italic("FDR")),
@@ -362,7 +483,8 @@ vizEnrichment <- function(res, type = NULL, showCategory = 10,
         guide = ggplot2::guide_colorbar(reverse = TRUE, order = 1)
       ) +
       ggplot2::scale_size_continuous(
-        range = c(3, 8), name = "Gene Count",
+        range = c(3, 8),
+        name = "Gene Count",
         guide = ggplot2::guide_legend(order = 2)
       ) +
       ggplot2::labs(x = "Gene Ratio", y = NULL, title = title) +
@@ -370,9 +492,10 @@ vizEnrichment <- function(res, type = NULL, showCategory = 10,
       ggplot2::theme(
         plot.title = ggplot2::element_text(hjust = 0.5, face = "bold")
       )
-      
-    if (!is.null(xlim)) p <- p + ggplot2::coord_cartesian(xlim = xlim)
-    if (!is.null(ylim)) p <- p + ggplot2::coord_cartesian(ylim = ylim)
+
+    if (!is.null(xlim) || !is.null(ylim)) {
+      p <- p + ggplot2::coord_cartesian(xlim = xlim, ylim = ylim)
+    }
     p
   }
 
@@ -389,20 +512,34 @@ vizEnrichment <- function(res, type = NULL, showCategory = 10,
 # Plotting functions: GSEA (fgsea)
 # ============================================================================
 
-.viz_gsea_volcano <- function(df, top_n_labels = 5, label_terms = NULL, xlim = NULL, ylim = NULL, ...) {
-  if (is.null(df) || nrow(df) == 0) stop("No fgsea results to plot.")
+.viz_gsea_volcano <- function(
+  df,
+  top_n_labels = 5,
+  label_terms = NULL,
+  label_wrap = 40,
+  xlim = NULL,
+  ylim = NULL,
+  ...
+) {
+  if (is.null(df) || nrow(df) == 0) {
+    stop("No fgsea results to plot.")
+  }
 
   if (!requireNamespace("ggrepel", quietly = TRUE)) {
-    stop("Package 'ggrepel' is required for labelling terms. ",
-         "Install it with: install.packages('ggrepel')")
+    stop(
+      "Package 'ggrepel' is required for labelling terms. ",
+      "Install it with: install.packages('ggrepel')"
+    )
   }
 
   plot_data <- df
   plot_data$nlog_padj <- -log10(plot_data$padj)
 
   # Cap infinite values
-  max_val <- max(plot_data$nlog_padj[is.finite(plot_data$nlog_padj)],
-                 na.rm = TRUE)
+  max_val <- max(
+    plot_data$nlog_padj[is.finite(plot_data$nlog_padj)],
+    na.rm = TRUE
+  )
   plot_data$nlog_padj[is.infinite(plot_data$nlog_padj)] <- max_val * 1.1
 
   # Determine significance categories
@@ -411,14 +548,19 @@ vizEnrichment <- function(res, type = NULL, showCategory = 10,
   sig_neg <- plot_data$padj < 0.05 & plot_data$NES < 0
   plot_data$sig[sig_pos] <- "Significant (Positive)"
   plot_data$sig[sig_neg] <- "Significant (Negative)"
-  plot_data$sig <- factor(plot_data$sig, levels = c(
-    "Significant (Positive)", "Significant (Negative)", "Not Significant"
-  ))
+  plot_data$sig <- factor(
+    plot_data$sig,
+    levels = c(
+      "Significant (Positive)",
+      "Significant (Negative)",
+      "Not Significant"
+    )
+  )
 
   sig_colors <- c(
     "Significant (Positive)" = "#E41A1C",
     "Significant (Negative)" = "#1F78B4",
-    "Not Significant"        = "grey70"
+    "Not Significant" = "grey70"
   )
 
   # Identify terms to label
@@ -431,25 +573,36 @@ vizEnrichment <- function(res, type = NULL, showCategory = 10,
   top_neg_terms <- head(neg_df$term_name, top_n_labels)
 
   all_label_terms <- unique(c(top_pos_terms, top_neg_terms, label_terms))
-  plot_data$label <- ifelse(plot_data$term_name %in% all_label_terms,
-                            .wrap_text(plot_data$term_name, width = 35),
-                            NA_character_)
+  plot_data$label <- ifelse(
+    plot_data$term_name %in% all_label_terms,
+    .wrap_text(plot_data$term_name, width = label_wrap),
+    NA_character_
+  )
 
   p <- ggplot2::ggplot(plot_data, ggplot2::aes(x = NES, y = nlog_padj)) +
-    ggplot2::geom_hline(yintercept = -log10(0.05), linetype = "dashed",
-                        color = "grey50") +
-    ggplot2::geom_vline(xintercept = 0, linetype = "dashed",
-                        color = "grey50") +
-    ggplot2::geom_point(ggplot2::aes(size = size, fill = sig),
-                        shape = 21, color = "black", stroke = 0.3,
-                        alpha = 0.8) +
+    ggplot2::geom_hline(
+      yintercept = -log10(0.05),
+      linetype = "dashed",
+      color = "grey50"
+    ) +
+    ggplot2::geom_vline(xintercept = 0, linetype = "dashed", color = "grey50") +
+    ggplot2::geom_point(
+      ggplot2::aes(size = size, fill = sig),
+      shape = 21,
+      color = "black",
+      stroke = 0.3,
+      alpha = 0.8
+    ) +
     ggplot2::scale_fill_manual(values = sig_colors, guide = "none") +
     ggplot2::scale_size_continuous(range = c(2, 10), name = "Gene count") +
     ggrepel::geom_text_repel(
       ggplot2::aes(label = label),
-      size = 3.5, max.overlaps = 20,
-      box.padding = 0.5, point.padding = 0.3,
-      segment.color = "grey50", segment.size = 0.3,
+      size = 3.5,
+      max.overlaps = 20,
+      box.padding = 0.5,
+      point.padding = 0.3,
+      segment.color = "grey50",
+      segment.size = 0.3,
       na.rm = TRUE
     ) +
     ggplot2::labs(
@@ -458,32 +611,56 @@ vizEnrichment <- function(res, type = NULL, showCategory = 10,
     ) +
     .theme_enrichment() +
     ggplot2::theme(legend.position = "right")
-    
-  if (!is.null(xlim)) p <- p + ggplot2::coord_cartesian(xlim = xlim)
-  if (!is.null(ylim)) p <- p + ggplot2::coord_cartesian(ylim = ylim)
+
+  if (!is.null(xlim)) {
+    p <- p + ggplot2::coord_cartesian(xlim = xlim)
+  }
+  if (!is.null(ylim)) {
+    p <- p + ggplot2::coord_cartesian(ylim = ylim)
+  }
   p
 }
 
 
-.viz_gsea_bar <- function(df, n, geneset_label = NULL, xlim = NULL, ylim = NULL, ...) {
-  if (is.null(df) || nrow(df) == 0) stop("No fgsea results to plot.")
+.viz_gsea_bar <- function(
+  df,
+  n,
+  geneset_label = NULL,
+  label_wrap = 40,
+  xlim = NULL,
+  ylim = NULL,
+  ...
+) {
+  if (is.null(df) || nrow(df) == 0) {
+    stop("No fgsea results to plot.")
+  }
 
   # Filter significant
   sig_df <- df[df$padj < 0.05, , drop = FALSE]
-  if (nrow(sig_df) == 0) stop("No significant terms (padj < 0.05) to plot.")
+  if (nrow(sig_df) == 0) {
+    stop("No significant terms (padj < 0.05) to plot.")
+  }
 
   # Top N most significant with positive NES
   pos_df <- sig_df[sig_df$NES > 0, , drop = FALSE]
   pos_df <- pos_df[order(pos_df$padj), ]
-  if (nrow(pos_df) > n) pos_df <- pos_df[1:n, ]
+  if (nrow(pos_df) > n) {
+    pos_df <- pos_df[1:n, ]
+  }
 
   # Top N most significant with negative NES
   neg_df <- sig_df[sig_df$NES < 0, , drop = FALSE]
   neg_df <- neg_df[order(neg_df$padj), ]
-  if (nrow(neg_df) > n) neg_df <- neg_df[1:n, ]
+  if (nrow(neg_df) > n) {
+    neg_df <- neg_df[1:n, ]
+  }
 
   bar_df <- rbind(pos_df, neg_df)
-  if (nrow(bar_df) == 0) stop("No terms to plot.")
+  if (nrow(bar_df) == 0) {
+    stop("No terms to plot.")
+  }
+
+  bar_df$term_name <- .wrap_text(bar_df$term_name, width = label_wrap)
 
   # Order by NES for aesthetic divergent bar plotting
   bar_df <- bar_df[order(bar_df$NES), ]
@@ -494,11 +671,10 @@ vizEnrichment <- function(res, type = NULL, showCategory = 10,
 
   # Text labels next to bars (like ORA bar)
   bar_df$hjust <- ifelse(bar_df$NES > 0, 1, 0)
-  bar_df$text_x <- ifelse(bar_df$NES > 0,
-                           -0.02 * max_nes, 0.02 * max_nes)
+  bar_df$text_x <- ifelse(bar_df$NES > 0, -0.02 * max_nes, 0.02 * max_nes)
 
   ylab <- geneset_label
-  
+
   if (is.null(xlim)) {
     limits_x <- c(-max_nes * 1.05, max_nes * 1.05)
   } else {
@@ -506,10 +682,12 @@ vizEnrichment <- function(res, type = NULL, showCategory = 10,
   }
 
   p <- ggplot2::ggplot(bar_df, ggplot2::aes(x = NES, y = y_pos, fill = padj)) +
+    .add_stripes(length(levels(bar_df$y_pos))) +
     ggplot2::geom_col(width = 0.7, color = "black", linewidth = 0.2) +
     ggplot2::geom_text(
       ggplot2::aes(x = text_x, label = term_name, hjust = hjust),
-      size = 3.5, color = "black"
+      size = 3.5,
+      color = "black"
     ) +
     ggplot2::scale_fill_gradientn(
       colors = c("#E41A1C", "#FB9A99", "#A6CEE3", "#1F78B4"),
@@ -531,20 +709,26 @@ vizEnrichment <- function(res, type = NULL, showCategory = 10,
       axis.ticks.y = ggplot2::element_blank(),
       legend.position = "right"
     )
-    
-  if (!is.null(ylim)) p <- p + ggplot2::coord_cartesian(ylim = ylim)
-  
+
+  if (!is.null(ylim)) {
+    p <- p + ggplot2::coord_cartesian(ylim = ylim)
+  }
+
   p
 }
 
 
-.viz_gsea_ridge <- function(df, ranks, n, xlim = NULL, ylim = NULL, ...) {
+.viz_gsea_ridge <- function(df, ranks, n, label_wrap = 40, xlim = NULL, ylim = NULL, ...) {
   if (!requireNamespace("ggridges", quietly = TRUE)) {
-    stop("Package 'ggridges' is required for ridge plots. ",
-         "Install it with: install.packages('ggridges')")
+    stop(
+      "Package 'ggridges' is required for ridge plots. ",
+      "Install it with: install.packages('ggridges')"
+    )
   }
 
-  if (is.null(df) || nrow(df) == 0) stop("No fgsea results to plot.")
+  if (is.null(df) || nrow(df) == 0) {
+    stop("No fgsea results to plot.")
+  }
   if (!"leadingEdge" %in% colnames(df)) {
     stop("'leadingEdge' column missing from fgsea results.")
   }
@@ -555,29 +739,39 @@ vizEnrichment <- function(res, type = NULL, showCategory = 10,
 
   # Filter significant
   sig_df <- df[df$padj < 0.05, , drop = FALSE]
-  if (nrow(sig_df) == 0) stop("No significant terms (padj < 0.05) to plot.")
+  if (nrow(sig_df) == 0) {
+    stop("No significant terms (padj < 0.05) to plot.")
+  }
 
   # Top N most significant with positive NES
   pos_df <- sig_df[sig_df$NES > 0, , drop = FALSE]
   pos_df <- pos_df[order(pos_df$padj), ]
-  if (nrow(pos_df) > n) pos_df <- pos_df[1:n, ]
+  if (nrow(pos_df) > n) {
+    pos_df <- pos_df[1:n, ]
+  }
 
   # Top N most significant with negative NES
   neg_df <- sig_df[sig_df$NES < 0, , drop = FALSE]
   neg_df <- neg_df[order(neg_df$padj), ]
-  if (nrow(neg_df) > n) neg_df <- neg_df[1:n, ]
+  if (nrow(neg_df) > n) {
+    neg_df <- neg_df[1:n, ]
+  }
 
   ridge_df <- rbind(pos_df, neg_df)
-  if (nrow(ridge_df) == 0) stop("No terms to plot.")
+  if (nrow(ridge_df) == 0) {
+    stop("No terms to plot.")
+  }
+
+  ridge_df$term_name <- .wrap_text(ridge_df$term_name, width = label_wrap)
 
   # Explode leadingEdge list into long format
   long_list <- lapply(seq_len(nrow(ridge_df)), function(i) {
     genes <- ridge_df$leadingEdge[[i]]
     data.frame(
       term_name = rep(ridge_df$term_name[i], length(genes)),
-      padj      = rep(ridge_df$padj[i], length(genes)),
-      NES       = rep(ridge_df$NES[i], length(genes)),
-      gene      = genes,
+      padj = rep(ridge_df$padj[i], length(genes)),
+      NES = rep(ridge_df$NES[i], length(genes)),
+      gene = genes,
       stringsAsFactors = FALSE
     )
   })
@@ -597,8 +791,7 @@ vizEnrichment <- function(res, type = NULL, showCategory = 10,
   ridge_df$y_pos <- seq_len(nrow(ridge_df))
   y_map <- stats::setNames(ridge_df$y_pos, ridge_df$term_name)
   long_df$y_pos <- y_map[long_df$term_name]
-  long_df$y_pos <- factor(long_df$y_pos,
-                          levels = as.character(ridge_df$y_pos))
+  long_df$y_pos <- factor(long_df$y_pos, levels = as.character(ridge_df$y_pos))
 
   # Build label data frame for geom_text
   lfc_range <- range(long_df$LFC, na.rm = TRUE)
@@ -610,21 +803,26 @@ vizEnrichment <- function(res, type = NULL, showCategory = 10,
   )
   label_df$hjust <- ifelse(label_df$NES > 0, 1, 0)
   nudge_amount <- diff(lfc_range) * 0.01
-  label_df$text_x <- ifelse(label_df$NES > 0,
-                            -nudge_amount, nudge_amount)
+  label_df$text_x <- ifelse(label_df$NES > 0, -nudge_amount, nudge_amount)
 
   p <- ggplot2::ggplot(long_df, ggplot2::aes(x = LFC, y = y_pos, fill = padj)) +
+    .add_stripes(length(levels(long_df$y_pos))) +
     ggridges::geom_density_ridges(
       ggplot2::aes(point_color = padj),
       jittered_points = TRUE,
       position = ggridges::position_points_jitter(width = 0.05, height = 0),
-      point_shape = '|', point_size = 3, point_alpha = 1, alpha = 0.7,
+      point_shape = '|',
+      point_size = 3,
+      point_alpha = 1,
+      alpha = 0.7,
       rel_min_height = 0.01
     ) +
     ggplot2::geom_text(
       data = label_df,
       ggplot2::aes(x = text_x, y = y_pos, label = term_name, hjust = hjust),
-      size = 3.5, color = "black", inherit.aes = FALSE
+      size = 3.5,
+      color = "black",
+      inherit.aes = FALSE
     ) +
     ggplot2::scale_fill_gradientn(
       colors = c("#E41A1C", "#FB9A99", "white", "#A6CEE3", "#1F78B4"),
@@ -636,7 +834,7 @@ vizEnrichment <- function(res, type = NULL, showCategory = 10,
     ) +
     ggplot2::geom_vline(xintercept = 0, linetype = "dashed", color = "black") +
     ggplot2::labs(
-      x = bquote("Log"[2] ~ "Fold Change"),
+      x = bquote(log[2] * "(Fold Change)"),
       y = NULL
     ) +
     .theme_enrichment() +
@@ -645,8 +843,12 @@ vizEnrichment <- function(res, type = NULL, showCategory = 10,
       axis.ticks.y = ggplot2::element_blank(),
       legend.position = "right"
     )
-    
-  if (!is.null(xlim)) p <- p + ggplot2::coord_cartesian(xlim = xlim)
-  if (!is.null(ylim)) p <- p + ggplot2::coord_cartesian(ylim = ylim)
+
+  if (!is.null(xlim)) {
+    p <- p + ggplot2::coord_cartesian(xlim = xlim)
+  }
+  if (!is.null(ylim)) {
+    p <- p + ggplot2::coord_cartesian(ylim = ylim)
+  }
   p
 }

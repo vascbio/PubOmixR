@@ -25,7 +25,7 @@ vizVolcano(
   top_n_labels = 10,
   label_arrows = TRUE,
   title = "Volcano Plot",
-  xlab = "log2(Fold Change)",
+  xlab = bquote(log[2] * "(Fold Change)"),
   ylab = expression(-log[10] ~ italic(FDR)),
   xlim = NULL,
   ylim = NULL,

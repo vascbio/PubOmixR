@@ -56,6 +56,8 @@ vizHomerBar(homer_data,
 
 The `vizVolcano()` function generates publication-quality volcano plots from DESeq2 results. It features 5-category color mapping, zone background shading, configurable borders, and automated top-n gene labeling.
 
+<img src="man/figures/vizVolcano.png" width="500px"/>
+
 ```r
 # 1. Read DESeq2 results (must contain log2FoldChange and padj columns)
 # If labelling genes, also ensure the gene symbol column is present.
@@ -79,6 +81,10 @@ vizVolcano(res,
 ## Usage: Enrichment Analysis (ORA & GSEA)
 
 The `runEnrichment()` and `vizEnrichment()` functions provide an elegant workflow to run and visualize Over-Representation Analysis (ORA) or Gene Set Enrichment Analysis (GSEA). It supports automated GO simplification, multiple visualization types, and ensures publication-ready aesthetics with zero friction.
+
+<img src="man/figures/vizEnrichment_dot.png" width="700px"/>
+<br/>
+<img src="man/figures/vizEnrichment_bar.png" width="700px"/>
 
 ```r
 library(PubOmixR)
@@ -105,6 +111,28 @@ vizEnrichment(ora_res, type = "bar")      # Mirrored divergent bar plot
 
 # Tip: Use xlim and ylim in vizEnrichment() to prevent label clipping
 vizEnrichment(gsea_res, type = "bar", xlim = c(-3, 3))
+```
+
+## Usage: Quadrant Scatter Plots
+
+The `vizQuadrantScatter()` function compares two differential expression datasets, highlighting genes that are significantly up- or down-regulated in both or specific to one condition.
+
+<img src="man/figures/vizQuadrantScatter.png" width="500px"/>
+
+```r
+# 1. Read DESeq2 results for two conditions
+gbm <- read.table("data/GSE159851_GBM.tsv", header = TRUE, sep = "\t")
+met <- read.table("data/GSE159851_Metastasis.tsv", header = TRUE, sep = "\t")
+
+# 2. Visualize comparison
+vizQuadrantScatter(
+  df1 = gbm, df2 = met,
+  name1 = "GBM", name2 = "Metastasis",
+  merge_by = "Symbol",
+  padj_cutoff = 0.05,
+  logfc_cutoff = 1,
+  top_n_labels = 5
+)
 ```
 
 ## Expected HOMER Directory Structure
