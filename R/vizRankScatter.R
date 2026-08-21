@@ -179,6 +179,26 @@ vizRankScatter <- function(
   fill_up <- adjustcolor(col_up, alpha.f = shade_alpha)
   fill_down <- adjustcolor(col_down, alpha.f = shade_alpha)
 
+  # ── X-axis breaks and labels ────────────────────────────────────────────
+  x_breaks <- c(-n_down, 0, n_up)
+  x_labels <- c("1", "", "1")
+
+  unique_idx <- !duplicated(x_breaks)
+  x_breaks <- x_breaks[unique_idx]
+  x_labels <- x_labels[unique_idx]
+
+  mid_down <- -round(n_down / 2)
+  if (mid_down > -n_down && mid_down < 0) {
+    x_breaks <- c(x_breaks, mid_down)
+    x_labels <- c(x_labels, as.character(n_down + 1L + mid_down))
+  }
+
+  mid_up <- round(n_up / 2)
+  if (mid_up < n_up && mid_up > 0) {
+    x_breaks <- c(x_breaks, mid_up)
+    x_labels <- c(x_labels, as.character(n_up + 1L - mid_up))
+  }
+
   # ── Build the plot ──────────────────────────────────────────────────────
   # x = rank (positive right for up, negative left for down)
   # y = -log10(p.adjust) (positive up, negated down)
@@ -214,10 +234,10 @@ vizRankScatter <- function(
       alpha = point_alpha
     ) +
     ggplot2::scale_color_manual(values = color_map) +
-    # X-axis: only show "1" at the far left and right edges
+    # X-axis: show "1" at the far left and right edges, midpoints, and 0
     ggplot2::scale_x_continuous(
-      breaks = c(-n_down, n_up),
-      labels = c("1", "1")
+      breaks = x_breaks,
+      labels = x_labels
     ) +
     ggplot2::scale_y_continuous(
       labels = function(y) abs(y),
