@@ -30,10 +30,9 @@ You can install the development version of PubOmixR from GitHub with:
 ```R
 # install.packages("devtools")
 remotes::install_github("vascbio/PubOmixR")
+```
 
-
-
-## Usage
+## Usage: Motif Analysis (HOMER)
 
 ```r
 library(PubOmixR)
@@ -83,9 +82,28 @@ vizVolcano(res,
 
 The `runEnrichment()` and `vizEnrichment()` functions provide an elegant workflow to run and visualize Over-Representation Analysis (ORA) or Gene Set Enrichment Analysis (GSEA). It supports automated GO simplification, multiple visualization types, and ensures publication-ready aesthetics with zero friction.
 
+### 1. Over-Representation Analysis (ORA)
+
+**Side-by-Side Dot Plot (`type = "dot"`)**:
+<br/>
 <img src="man/figures/vizEnrichment_dot.png" width="700px"/>
+
+**Divergent Bar Plot (`type = "bar"`)**:
 <br/>
 <img src="man/figures/vizEnrichment_bar.png" width="700px"/>
+
+### 2. Gene Set Enrichment Analysis (GSEA)
+
+**GSEA Density Ridge Plot (`type = "ridge"`)**:
+<br/>
+<img src="man/figures/vizEnrichment_ridge.png" width="700px"/>
+
+**GSEA Volcano Plot (`type = "volcano"`) & Divergent Bar Plot (`type = "bar"`)**:
+<br/>
+<p float="left">
+  <img src="man/figures/vizEnrichment_volcano.png" width="48%" />
+  <img src="man/figures/vizEnrichment_gsea_bar.png" width="48%" />
+</p>
 
 ```r
 library(PubOmixR)
@@ -99,19 +117,47 @@ gsea_res <- runEnrichment(res, method = "fgsea", geneset = "GO", subcategory = "
 
 # 2. Visualize GSEA results
 vizEnrichment(gsea_res, type = "volcano") # Volcano plot (labels top N)
+vizEnrichment(gsea_res, type = "ridge")   # Density ridge plot of leading-edge genes
 vizEnrichment(gsea_res, type = "bar")     # Divergent bar plot
-vizEnrichment(gsea_res, type = "ridge")   # Joyplot/ridge plot
 
 # 3. Run ORA (split into up- and down-regulated automatically)
-ora_res <- runEnrichment(res, method = "gost", geneset = "KEGG",
+ora_res <- runEnrichment(res, method = "gost", geneset = "GO", subcategory = "BP",
                          lfc_threshold = 1, padj_cutoff = 0.05)
 
 # 4. Visualize ORA results
 vizEnrichment(ora_res, type = "dot")      # Side-by-side dot plots
 vizEnrichment(ora_res, type = "bar")      # Mirrored divergent bar plot
 
-# Tip: Use xlim and ylim in vizEnrichment() to prevent label clipping
-vizEnrichment(gsea_res, type = "bar", xlim = c(-3, 3))
+# Customization: choose between full box border (default) or classic L-shaped border
+vizEnrichment(gsea_res, type = "volcano", full_border = FALSE)
+```
+
+## Usage: Advanced GSEA Volcano Plot
+
+The `vizGSEAVolcano()` function provides an advanced, highly customized volcano plot specifically designed for Gene Set Enrichment Analysis (GSEA) results. It features:
+* **Integrated Barcodes**: Preranked list member gene distributions plotted with customizable transparency (`barcode_alpha`).
+* **Multi-Pathway Highlighting & Concentric Rings**: Pathway-specific colors with concentric rings for genes shared across multiple pathways.
+* **Expression-Scaled Point Sizes**: Dynamic point sizing based on baseline expression (`baseMean`) with an integrated bottom legend.
+* **Publication Annotations**: Formatted NES and scientific notation FDR, along with concise counts of significantly up- and down-regulated member genes.
+
+<img src="man/figures/vizGSEAVolcano.png" width="700px"/>
+
+```r
+library(PubOmixR)
+res <- read.csv("deseq2_results.csv")
+
+# 1. Run GSEA using fgsea
+gsea_res <- runEnrichment(res, method = "fgsea", geneset = "GO", subcategory = "BP")
+
+# 2. Visualize specific pathways using the advanced GSEA Volcano plot
+vizGSEAVolcano(
+  gsea_res, 
+  pathways = c("mitotic cell cycle", "defense response to symbiont"),
+  padj_cutoff = 0.05,
+  lfc_threshold = 1,
+  highlight_alpha = 0.75,
+  barcode_alpha = 0.35
+)
 ```
 
 ## Usage: Quadrant Scatter Plots

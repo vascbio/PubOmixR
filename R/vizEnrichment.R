@@ -52,6 +52,9 @@
 #'   addition to the top N terms. Default \code{NULL}.
 #' @param label_wrap Integer. The maximum line length for term labels. Longer
 #'   labels will be wrapped to multiple lines. Default \code{40}.
+#' @param border_width Numeric. Line width for axes and panel borders. Default \code{0.2}.
+#' @param full_border Logical. Whether to draw a complete rectangular box border
+#'   (\code{TRUE}, default) or an open L-shaped axis line (\code{FALSE}).
 #' @param xlim Numeric vector of length 2 or \code{NULL}. Custom x-axis limits.
 #' @param ylim Numeric vector of length 2 or \code{NULL}. Custom y-axis limits.
 #' @param ... Additional graphical arguments passed to underlying geoms.
@@ -82,6 +85,8 @@ vizEnrichment <- function(
   top_n_labels = 5,
   label_terms = NULL,
   label_wrap = 40,
+  border_width = 0.2,
+  full_border = TRUE,
   xlim = NULL,
   ylim = NULL,
   ...
@@ -115,6 +120,8 @@ vizEnrichment <- function(
         top_n_labels = top_n_labels,
         label_terms = label_terms,
         label_wrap = label_wrap,
+        border_width = border_width,
+        full_border = full_border,
         xlim = xlim,
         ylim = ylim,
         ...
@@ -125,6 +132,8 @@ vizEnrichment <- function(
         res$ranks,
         showCategory,
         label_wrap = label_wrap,
+        border_width = border_width,
+        full_border = full_border,
         xlim = xlim,
         ylim = ylim,
         ...
@@ -135,6 +144,8 @@ vizEnrichment <- function(
         showCategory,
         geneset_label = geneset_label,
         label_wrap = label_wrap,
+        border_width = border_width,
+        full_border = full_border,
         xlim = xlim,
         ylim = ylim,
         ...
@@ -178,6 +189,8 @@ vizEnrichment <- function(
         showCategory,
         geneset_label = geneset_label,
         label_wrap = label_wrap,
+        border_width = border_width,
+        full_border = full_border,
         xlim = xlim,
         ylim = ylim,
         ...
@@ -188,6 +201,8 @@ vizEnrichment <- function(
         dn_data,
         showCategory,
         label_wrap = label_wrap,
+        border_width = border_width,
+        full_border = full_border,
         xlim = xlim,
         ylim = ylim,
         ...
@@ -320,20 +335,39 @@ vizEnrichment <- function(
   })
 }
 
-# Standard cowplot-style theme used across all plots
-.theme_enrichment <- function() {
+# Standard cowplot-style theme matching vizVolcano.R used across all plots
+.theme_enrichment <- function(border_width = 0.2, full_border = TRUE) {
   ggplot2::theme_classic(base_size = 13) +
     ggplot2::theme(
+      # Title
       plot.title = ggplot2::element_text(hjust = 0.5),
-      axis.line = ggplot2::element_blank(),
-      panel.border = ggplot2::element_rect(
-        color = "black",
-        fill = NA,
-        linewidth = 1
-      ),
+      # Axes
+      axis.line = if (full_border) {
+        ggplot2::element_blank()
+      } else {
+        ggplot2::element_line(
+          color = "black",
+          linewidth = border_width
+        )
+      },
+      panel.border = if (full_border) {
+        ggplot2::element_rect(
+          color = "black",
+          fill = NA,
+          linewidth = border_width
+        )
+      } else {
+        ggplot2::element_blank()
+      },
+      # Match tick label size to axis title size
       axis.text = ggplot2::element_text(size = 13, color = "black"),
-      axis.ticks = ggplot2::element_line(color = "black", linewidth = 1),
+      axis.title = ggplot2::element_text(size = 13, color = "black"),
+      axis.ticks = ggplot2::element_line(
+        color = "black",
+        linewidth = border_width
+      ),
       axis.ticks.length = ggplot2::unit(4, "pt"),
+      # No grid at all
       panel.grid.major = ggplot2::element_blank(),
       panel.grid.minor = ggplot2::element_blank()
     )
@@ -350,6 +384,8 @@ vizEnrichment <- function(
   n,
   geneset_label = NULL,
   label_wrap = 40,
+  border_width = 0.2,
+  full_border = TRUE,
   xlim = NULL,
   ylim = NULL,
   ...
@@ -429,7 +465,7 @@ vizEnrichment <- function(
       limits = limits_x,
       labels = function(x) abs(round(x, 1))
     ) +
-    .theme_enrichment() +
+    .theme_enrichment(border_width = border_width, full_border = full_border) +
     ggplot2::theme(
       axis.text.y = ggplot2::element_blank(),
       axis.ticks.y = ggplot2::element_blank()
@@ -442,7 +478,17 @@ vizEnrichment <- function(
 }
 
 
-.viz_ora_dot <- function(up_data, dn_data, n, label_wrap = 40, xlim = NULL, ylim = NULL, ...) {
+.viz_ora_dot <- function(
+  up_data,
+  dn_data,
+  n,
+  label_wrap = 40,
+  border_width = 0.2,
+  full_border = TRUE,
+  xlim = NULL,
+  ylim = NULL,
+  ...
+) {
   if (!requireNamespace("patchwork", quietly = TRUE)) {
     stop(
       "Package 'patchwork' is required to combine dot plots. ",
@@ -488,7 +534,7 @@ vizEnrichment <- function(
         guide = ggplot2::guide_legend(order = 2)
       ) +
       ggplot2::labs(x = "Gene Ratio", y = NULL, title = title) +
-      .theme_enrichment() +
+      .theme_enrichment(border_width = border_width, full_border = full_border) +
       ggplot2::theme(
         plot.title = ggplot2::element_text(hjust = 0.5, face = "bold")
       )
@@ -517,6 +563,8 @@ vizEnrichment <- function(
   top_n_labels = 5,
   label_terms = NULL,
   label_wrap = 40,
+  border_width = 0.2,
+  full_border = TRUE,
   xlim = NULL,
   ylim = NULL,
   ...
@@ -579,13 +627,23 @@ vizEnrichment <- function(
     NA_character_
   )
 
+  y_range <- diff(range(plot_data$nlog_padj[is.finite(plot_data$nlog_padj)], na.rm = TRUE))
+  if (is.na(y_range) || y_range == 0) y_range <- 1
+  nudge_val <- y_range * 0.08
+
   p <- ggplot2::ggplot(plot_data, ggplot2::aes(x = NES, y = nlog_padj)) +
     ggplot2::geom_hline(
       yintercept = -log10(0.05),
       linetype = "dashed",
-      color = "grey50"
+      color = "grey40",
+      linewidth = 0.5
     ) +
-    ggplot2::geom_vline(xintercept = 0, linetype = "dashed", color = "grey50") +
+    ggplot2::geom_vline(
+      xintercept = 0,
+      linetype = "dashed",
+      color = "grey40",
+      linewidth = 0.5
+    ) +
     ggplot2::geom_point(
       ggplot2::aes(size = size, fill = sig),
       shape = 21,
@@ -594,23 +652,33 @@ vizEnrichment <- function(
       alpha = 0.8
     ) +
     ggplot2::scale_fill_manual(values = sig_colors, guide = "none") +
-    ggplot2::scale_size_continuous(range = c(2, 10), name = "Gene count") +
+    ggplot2::scale_color_manual(values = sig_colors, guide = "none") +
+    ggplot2::scale_size_continuous(range = c(1, 5), name = "Gene count") +
+    ggplot2::scale_y_continuous(
+      expand = ggplot2::expansion(mult = c(0.02, 0.12))
+    ) +
     ggrepel::geom_text_repel(
-      ggplot2::aes(label = label),
+      ggplot2::aes(label = label, color = sig),
       size = 3.5,
+      nudge_y = nudge_val,
+      vjust = 0,
       max.overlaps = 20,
-      box.padding = 0.5,
-      point.padding = 0.3,
-      segment.color = "grey50",
+      box.padding = 0.4,
+      point.padding = 0.2,
       segment.size = 0.3,
+      show.legend = FALSE,
       na.rm = TRUE
     ) +
     ggplot2::labs(
       x = "Normalized Enrichment Score",
       y = bquote("-log"[10] ~ italic("FDR"))
     ) +
-    .theme_enrichment() +
-    ggplot2::theme(legend.position = "right")
+    .theme_enrichment(border_width = border_width, full_border = full_border) +
+    ggplot2::theme(
+      legend.position = "bottom",
+      legend.title = ggplot2::element_text(size = 12),
+      legend.text = ggplot2::element_text(size = 11)
+    )
 
   if (!is.null(xlim)) {
     p <- p + ggplot2::coord_cartesian(xlim = xlim)
@@ -627,6 +695,8 @@ vizEnrichment <- function(
   n,
   geneset_label = NULL,
   label_wrap = 40,
+  border_width = 0.2,
+  full_border = TRUE,
   xlim = NULL,
   ylim = NULL,
   ...
@@ -703,7 +773,7 @@ vizEnrichment <- function(
     ggplot2::scale_x_continuous(
       limits = limits_x
     ) +
-    .theme_enrichment() +
+    .theme_enrichment(border_width = border_width, full_border = full_border) +
     ggplot2::theme(
       axis.text.y = ggplot2::element_blank(),
       axis.ticks.y = ggplot2::element_blank(),
@@ -718,7 +788,17 @@ vizEnrichment <- function(
 }
 
 
-.viz_gsea_ridge <- function(df, ranks, n, label_wrap = 40, xlim = NULL, ylim = NULL, ...) {
+.viz_gsea_ridge <- function(
+  df,
+  ranks,
+  n,
+  label_wrap = 40,
+  border_width = 0.2,
+  full_border = TRUE,
+  xlim = NULL,
+  ylim = NULL,
+  ...
+) {
   if (!requireNamespace("ggridges", quietly = TRUE)) {
     stop(
       "Package 'ggridges' is required for ridge plots. ",
@@ -729,14 +809,6 @@ vizEnrichment <- function(
   if (is.null(df) || nrow(df) == 0) {
     stop("No fgsea results to plot.")
   }
-  if (!"leadingEdge" %in% colnames(df)) {
-    stop("'leadingEdge' column missing from fgsea results.")
-  }
-
-  # Identify lfc column in ranks tibble dynamically
-  lfc_col <- colnames(ranks)[3]
-  gene_col <- colnames(ranks)[1]
-
   # Filter significant
   sig_df <- df[df$padj < 0.05, , drop = FALSE]
   if (nrow(sig_df) == 0) {
@@ -777,8 +849,36 @@ vizEnrichment <- function(
   })
   long_df <- do.call(rbind, long_list)
 
-  # Join LFC from ranks
-  lfc_map <- stats::setNames(ranks[[lfc_col]], ranks[[gene_col]])
+  # Identify gene and LFC columns in ranks dynamically
+  if (is.vector(ranks) && !is.list(ranks)) {
+    lfc_map <- stats::setNames(unname(ranks), names(ranks))
+  } else if (is.data.frame(ranks)) {
+    # Find gene column
+    gene_candidates <- c("symbol", "Symbol", "gene", "Gene", "gene_name", "Gene_Name", "gene_symbol")
+    gene_col <- intersect(gene_candidates, colnames(ranks))
+    if (length(gene_col) == 0) {
+      sample_genes <- unlist(ridge_df$leadingEdge)
+      overlaps <- sapply(colnames(ranks), function(col) sum(as.character(ranks[[col]]) %in% sample_genes))
+      gene_col <- names(which.max(overlaps))
+    } else {
+      gene_col <- gene_col[1]
+    }
+
+    # Find lfc column
+    lfc_candidates <- c("log2FoldChange", "logFC", "logfc", "lfc", "LFC", "rank")
+    lfc_col <- intersect(lfc_candidates, colnames(ranks))
+    if (length(lfc_col) == 0) {
+      num_cols <- names(which(sapply(ranks, is.numeric)))
+      lfc_col <- if (length(num_cols) > 0) num_cols[1] else colnames(ranks)[1]
+    } else {
+      lfc_col <- lfc_col[1]
+    }
+
+    lfc_map <- stats::setNames(ranks[[lfc_col]], as.character(ranks[[gene_col]]))
+  } else {
+    stop("'ranks' must be a named vector or data.frame.")
+  }
+
   long_df$LFC <- lfc_map[long_df$gene]
 
   # Remove NAs in case of mismatches
@@ -837,7 +937,7 @@ vizEnrichment <- function(
       x = bquote(log[2] * "(Fold Change)"),
       y = NULL
     ) +
-    .theme_enrichment() +
+    .theme_enrichment(border_width = border_width, full_border = full_border) +
     ggplot2::theme(
       axis.text.y = ggplot2::element_blank(),
       axis.ticks.y = ggplot2::element_blank(),

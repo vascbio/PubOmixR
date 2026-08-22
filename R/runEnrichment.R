@@ -801,18 +801,11 @@ runEnrichment <- function(
   other_cols <- setdiff(names(fgsea_result), col_order)
   fgsea_result <- fgsea_result[, c(col_order, other_cols), drop = FALSE]
 
-  # Create a ranked table tibble for the user
+  # Create a ranked table tibble for the user containing all original columns
   idx <- match(names(ranks), res[[gene_col]])
-  ranked_tbl <- tibble::tibble(
-    gene_symbol    = names(ranks),
-    rank           = unname(ranks),
-    log2FoldChange = res[[lfc_col]][idx],
-    padj           = res[[padj_col]][idx]
-  )
-  # Rename columns to match user's original column names dynamically
-  colnames(ranked_tbl)[1] <- gene_col
-  colnames(ranked_tbl)[3] <- lfc_col
-  colnames(ranked_tbl)[4] <- padj_col
+  ranked_tbl <- res[idx, , drop = FALSE]
+  ranked_tbl$rank <- unname(ranks)
+  ranked_tbl <- tibble::as_tibble(ranked_tbl)
 
   list(
     result = tibble::as_tibble(fgsea_result),
