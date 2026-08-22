@@ -1,4 +1,4 @@
-GeneID	padj	pvalue	lfcSE	stat	log2FoldChange	baseMean	Symbol	Description
+GeneID	padj	pvalue	lfcSE	stat	log2FoldChange	baseMean	symbol	Description
 445	1.22e-34	6.23e-39	0.383	-13.051567	-5.0018651	555.6	ASS1	argininosuccinate synthase 1
 2199	8.46e-31	8.65e-35	0.391	-12.303695	-4.8117489	844.47	FBLN2	fibulin 2
 3371	1.86e-26	2.86e-30	0.457	11.433	5.2293515	979.43	TNC	tenascin C

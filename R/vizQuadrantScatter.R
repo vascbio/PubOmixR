@@ -33,8 +33,10 @@
 #'   If provided, overrides \code{top_n_labels}. Default is \code{NULL}.
 #' @param top_n_labels Integer. Number of top significant genes to label in
 #'   each quadrant. Default is \code{5}.
+#' @param show_counts Logical. Whether to append gene counts to the legend labels.
+#'   Default is \code{TRUE}.
 #' @param point_size Numeric. Size of the scatter points. Default is \code{1.2}.
-#' @param point_alpha Numeric. Transparency of the points. Default is \code{1} (no transparency).
+#' @param point_alpha Numeric. Transparency of the points. Default is \code{0.7}.
 #' @param label_size Numeric. Font size for feature labels. Default is \code{3}.
 #' @param border_width Numeric. Line width for axis lines and ticks.
 #'   Default is \code{0.4}.
@@ -63,8 +65,9 @@ vizQuadrantScatter <- function(
   palette = "default",
   features_to_label = NULL,
   top_n_labels = 5,
+  show_counts = TRUE,
   point_size = 1.2,
-  point_alpha = 1,
+  point_alpha = 0.7,
   label_size = 3,
   border_width = 0.4,
   full_border = TRUE,
@@ -83,8 +86,12 @@ vizQuadrantScatter <- function(
   if (!merge_by %in% colnames(df1) || !merge_by %in% colnames(df2)) {
     stop("Merge column '", merge_by, "' must exist in both dataframes.")
   }
+  has_basemean <- baseMean_col %in% colnames(df1) && baseMean_col %in% colnames(df2)
   cols_needed <- c(padj_col, logfc_col)
-  if (baseMean_cutoff > 0) cols_needed <- c(cols_needed, baseMean_col)
+  if (baseMean_cutoff > 0) {
+    if (!has_basemean) stop("Column '", baseMean_col, "' not found for baseMean_cutoff filtering.")
+    cols_needed <- c(cols_needed, baseMean_col)
+  }
   for (col in cols_needed) {
     if (!col %in% colnames(df1)) stop("Column '", col, "' not found in df1.")
     if (!col %in% colnames(df2)) stop("Column '", col, "' not found in df2.")
@@ -97,13 +104,33 @@ vizQuadrantScatter <- function(
   }
 
   # ── Merge datasets ──────────────────────────────────────────────────────
-  df1_sub <- df1[, c(merge_by, padj_col, logfc_col)]
-  df2_sub <- df2[, c(merge_by, padj_col, logfc_col)]
-  colnames(df1_sub) <- c(merge_by, "padj_1", "logfc_1")
-  colnames(df2_sub) <- c(merge_by, "padj_2", "logfc_2")
+  cols1 <- c(merge_by, padj_col, logfc_col)
+  cols2 <- c(merge_by, padj_col, logfc_col)
+  if (has_basemean) {
+    cols1 <- c(cols1, baseMean_col)
+    cols2 <- c(cols2, baseMean_col)
+  }
+  
+  df1_sub <- df1[, cols1, drop = FALSE]
+  df2_sub <- df2[, cols2, drop = FALSE]
+  
+  if (has_basemean) {
+    colnames(df1_sub) <- c(merge_by, "padj_1", "logfc_1", "baseMean_1")
+    colnames(df2_sub) <- c(merge_by, "padj_2", "logfc_2", "baseMean_2")
+  } else {
+    colnames(df1_sub) <- c(merge_by, "padj_1", "logfc_1")
+    colnames(df2_sub) <- c(merge_by, "padj_2", "logfc_2")
+  }
 
   merged <- merge(df1_sub, df2_sub, by = merge_by, all = FALSE)
-  merged <- merged[complete.cases(merged), ]
+  merged <- merged[complete.cases(merged[, c("padj_1", "logfc_1", "padj_2", "logfc_2")]), ]
+
+  if (has_basemean) {
+    merged$baseMean_1[is.na(merged$baseMean_1)] <- 0
+    merged$baseMean_2[is.na(merged$baseMean_2)] <- 0
+    merged$avg_baseMean <- (merged$baseMean_1 + merged$baseMean_2) / 2
+    merged$log10_baseMean <- log10(merged$avg_baseMean + 1)
+  }
 
   # ── Classify genes ──────────────────────────────────────────────────────
   # Helper to define direction in one dataset
@@ -139,6 +166,14 @@ vizQuadrantScatter <- function(
   )
   
   merged$Group <- factor(cat_labels[as.character(merged$Category)], levels = cat_labels)
+
+  if (show_counts) {
+    counts <- as.numeric(table(merged$Group))
+    new_labels <- sprintf("%s (%d)", cat_labels, counts)
+    names(new_labels) <- names(cat_labels)
+    levels(merged$Group) <- new_labels
+    cat_labels <- new_labels
+  }
 
   # ── Define Color Map ────────────────────────────────────────────────────
   if (is.character(palette) && length(palette) == 1) {
@@ -232,8 +267,8 @@ vizQuadrantScatter <- function(
     merged$label[idx] <- as.character(merged[[merge_by]][idx])
   }
 
-  # Plot NS behind significant ones
-  merged <- merged[order(merged$Group == "Not Significant", decreasing = TRUE), ]
+  # Plot NS behind significant ones, and "Up/Down in both" on top of all others
+  merged <- merged[order(merged$Category != "NS_NS", merged$Category %in% c("Up_Up", "Down_Down")), ]
 
   # ── Plot ────────────────────────────────────────────────────────────────
   xlab_val <- if (!is.null(name1) && nzchar(name1)) {
@@ -253,8 +288,13 @@ vizQuadrantScatter <- function(
     ggplot2::geom_vline(xintercept = 0, linetype = "dashed", color = "grey40", linewidth = 0.5) +
     ggplot2::geom_hline(yintercept = c(-logfc_cutoff, logfc_cutoff), linetype = "dotted", color = "grey60", linewidth = 0.5) +
     ggplot2::geom_vline(xintercept = c(-logfc_cutoff, logfc_cutoff), linetype = "dotted", color = "grey60", linewidth = 0.5) +
-    ggplot2::geom_point(alpha = point_alpha, size = point_size) +
+    (if (has_basemean) {
+      ggplot2::geom_point(ggplot2::aes(size = .data$log10_baseMean), alpha = point_alpha)
+    } else {
+      ggplot2::geom_point(alpha = point_alpha, size = point_size)
+    }) +
     ggplot2::scale_color_manual(values = color_map, drop = TRUE) +
+    (if (has_basemean) ggplot2::scale_size_continuous(name = bquote(log[10]("baseMean")), range = c(0.15, 3)) else NULL) +
     ggplot2::labs(
       title = title,
       x = xlab_val,

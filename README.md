@@ -54,7 +54,7 @@ vizHomerBar(homer_data,
 
 ## Usage: Volcano Plots
 
-The `vizVolcano()` function generates publication-quality volcano plots from DESeq2 results. It features 5-category color mapping, zone background shading, configurable borders, and automated top-n gene labeling.
+The `vizVolcano()` function generates publication-quality volcano plots from DESeq2 results. It features 5-category color mapping, zone background shading, configurable borders, automated top-n gene labeling, and dynamic point sizing based on baseline expression (e.g., `baseMean`).
 
 <img src="man/figures/vizVolcano.png" width="500px"/>
 
@@ -71,7 +71,8 @@ vizVolcano(res,
            lfc_threshold = 1, 
            padj_cutoff = 0.05,
            top_n_labels = 10,       # Label the top 10 most significant genes
-           label_arrows = TRUE,     # Use arrows for labels
+           label_arrows = FALSE,    # Use simple connecting lines instead of arrows
+           show_low_counts = FALSE, # Hide counts for low LFC genes
            full_border = FALSE,     # Use half-open L-shaped border
            shade_alpha = 0.05,      # Adjust zone shading transparency
            col_up_high = "#D6604D", 
@@ -115,7 +116,7 @@ vizEnrichment(gsea_res, type = "bar", xlim = c(-3, 3))
 
 ## Usage: Quadrant Scatter Plots
 
-The `vizQuadrantScatter()` function compares two differential expression datasets, highlighting genes that are significantly up- or down-regulated in both or specific to one condition.
+The `vizQuadrantScatter()` function compares two differential expression datasets, highlighting genes that are significantly up- or down-regulated in both or specific to one condition. It features intelligent point sorting to prevent occlusion, semi-transparent points, and dynamic point sizing based on baseline expression (e.g., `baseMean`).
 
 <img src="man/figures/vizQuadrantScatter.png" width="500px"/>
 
@@ -131,7 +132,8 @@ vizQuadrantScatter(
   merge_by = "Symbol",
   padj_cutoff = 0.05,
   logfc_cutoff = 1,
-  top_n_labels = 5
+  top_n_labels = 5,
+  show_counts = TRUE
 )
 ```
 

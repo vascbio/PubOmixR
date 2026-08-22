@@ -30,6 +30,9 @@
 #'   separate "large" from "small" significant changes. Default is \code{1}.
 #' @param padj_cutoff Numeric. Adjusted p-value cutoff for significance.
 #'   Default is \code{0.05}.
+#' @param baseMean_col Character. Column name in \code{res} containing mean
+#'   expression values (e.g., baseMean). Default is \code{"baseMean"}. If present,
+#'   point size will reflect \code{log10(baseMean)}.
 #' @param col_up_high Character. Color for significant genes with
 #'   \code{log2FoldChange > lfc_threshold}. Default is \code{"#E41A1C"} (red).
 #' @param col_up_low Character. Color for significant genes with
@@ -58,8 +61,10 @@
 #'   If \code{FALSE}, use half open (L-shaped) border. Default is \code{TRUE}.
 #' @param top_n_labels Integer. Number of most significant genes (by padj) to
 #'   label. Default is \code{10}. If 0, no top genes are labeled.
+#' @param show_low_counts Logical. Whether to display the count of significant
+#'   genes that fall below the \code{lfc_threshold}. Default is \code{FALSE}.
 #' @param label_arrows Logical. Whether to use arrows to connect gene labels to
-#'   their points. Default is \code{TRUE}.
+#'   their points. Default is \code{FALSE}.
 #' @param title Character. Plot title. Default is \code{"Volcano Plot"}.
 #' @param xlab Character or expression. X-axis label. Default is
 #'   \code{"log2(Fold Change)"}.
@@ -107,6 +112,7 @@ vizVolcano <- function(
   padj_col = "padj",
   lfc_threshold = 1,
   padj_cutoff = 0.05,
+  baseMean_col = "baseMean",
   col_up_high = "#E41A1C",
   col_up_low = "#FB9A99",
   col_down_high = "#1F78B4",
@@ -120,7 +126,8 @@ vizVolcano <- function(
   label_size = 4,
   full_border = TRUE,
   top_n_labels = 10,
-  label_arrows = TRUE,
+  show_low_counts = FALSE,
+  label_arrows = FALSE,
   title = "Volcano Plot",
   xlab = bquote(log[2] * "(Fold Change)"),
   ylab = expression(-log[10] ~ italic(FDR)),
@@ -162,6 +169,13 @@ vizVolcano <- function(
 
   # Compute -log10(padj)
   df$neg_log10_padj <- -log10(df$.padj)
+
+  # Check for baseMean
+  has_basemean <- baseMean_col %in% colnames(df)
+  if (has_basemean) {
+    df[[baseMean_col]][is.na(df[[baseMean_col]])] <- 0
+    df$log10_baseMean <- log10(df[[baseMean_col]] + 1)
+  }
 
   # Cap Inf values (from padj == 0) to the largest finite value
   finite_vals <- df$neg_log10_padj[is.finite(df$neg_log10_padj)]
@@ -275,6 +289,9 @@ vizVolcano <- function(
     ),
     stringsAsFactors = FALSE
   )
+  if (!show_low_counts) {
+    count_labels <- count_labels[c(1, 4), ]
+  }
 
   # ── Zone shading rectangles ───────────────────────────────────────────────
   # Significance threshold on y-axis
@@ -337,7 +354,6 @@ vizVolcano <- function(
       fill = fill_up_high,
       color = NA
     ) +
-    # Non-significant zone below the padj line
     ggplot2::annotate(
       "rect",
       xmin = -Inf,
@@ -347,11 +363,26 @@ vizVolcano <- function(
       fill = fill_ns,
       color = NA
     ) +
-    ggplot2::geom_point(
-      size = point_size,
-      alpha = point_alpha
-    ) +
+    (if (has_basemean) {
+      ggplot2::geom_point(
+        ggplot2::aes(size = .data$log10_baseMean),
+        alpha = point_alpha
+      )
+    } else {
+      ggplot2::geom_point(
+        size = point_size,
+        alpha = point_alpha
+      )
+    }) +
     ggplot2::scale_color_manual(values = color_map, guide = "none") +
+    (if (has_basemean) {
+      ggplot2::scale_size_continuous(
+        name = bquote(log[10]("baseMean")),
+        range = c(0.15, 3)
+      )
+    } else {
+      NULL
+    }) +
     # Expand y-axis so count labels at top are fully visible
     ggplot2::scale_y_continuous(
       expand = ggplot2::expansion(mult = c(0.02, 0.10))
@@ -425,8 +456,8 @@ vizVolcano <- function(
       # No grid at all
       panel.grid.major = ggplot2::element_blank(),
       panel.grid.minor = ggplot2::element_blank(),
-      # No legend
-      legend.position = "none"
+      # Legend at bottom
+      legend.position = "bottom"
     )
 
   # ── Apply coord_cartesian with clip off so labels are never clipped ────────
@@ -511,7 +542,10 @@ vizVolcano <- function(
       } else {
         NULL
       }
-      seg_color <- if (label_arrows) "grey30" else NA
+      seg_color <- if (label_arrows) "grey30" else NULL
+
+      # Prevent gene labels from overlapping with count numbers at the top
+      label_y_max <- y_label - (y_range * 0.04)
 
       p <- p +
         ggrepel::geom_text_repel(
@@ -522,6 +556,9 @@ vizVolcano <- function(
           max.overlaps = Inf,
           arrow = arrow_opt,
           segment.color = seg_color,
+          box.padding = 0.5,
+          point.padding = 0.3,
+          ylim = c(NA, label_y_max),
           show.legend = FALSE
         )
     }

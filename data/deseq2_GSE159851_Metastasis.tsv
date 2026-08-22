@@ -1,4 +1,4 @@
-GeneID	padj	pvalue	lfcSE	stat	log2FoldChange	baseMean	Symbol	Description
+GeneID	padj	pvalue	lfcSE	stat	log2FoldChange	baseMean	symbol	Description
 1999	6.39e-22	3.47e-26	0.754	10.5858163	7.98063963	192.46	ELF3	E74 like ETS transcription factor 3
 283420	3.64e-15	3.95e-19	0.433	-8.9384048	-3.87113049	207.96	CLEC9A	C-type lectin domain containing 9A
 11187	1.34e-13	2.92e-17	0.98	8.4498968	8.27917609	86.96	PKP3	plakophilin 3
