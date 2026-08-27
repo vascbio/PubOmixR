@@ -28,11 +28,15 @@ In modern bioinformatics, the hardest part often isn't running the pipeline—it
 You can install the development version of PubOmixR from GitHub with:
 
 ```R
-# install.packages("devtools")
+# install.packages("remotes")
 remotes::install_github("vascbio/PubOmixR")
 ```
 
 ## Usage: Motif Analysis (HOMER)
+
+The `vizHomer()` function visualizes HOMER known motif enrichment results as a high-quality publication-ready plot.
+
+<img src="man/figures/vizHomer.png" width="600px"/>
 
 ```r
 library(PubOmixR)
@@ -40,15 +44,16 @@ library(PubOmixR)
 # 1. Read HOMER known motif results
 homer_data <- readHomerDir("/path/to/homer/output")
 
-# 2. Visualize top 20 motifs
-vizHomerBar(homer_data, top_n = 20)
+# 2. Visualize top 20 motifs (default is dot plot)
+vizHomer(homer_data, top_n = 20)
 
-# 3. Customize the plot
-vizHomerBar(homer_data,
-            top_n = 15,
-            pvalue_col = "#4393C3",
-            target_col = "#D6604D",
-            title = "My Motif Enrichment")
+# 3. Customize the plot (use type = "bar" for original dual bar plots)
+vizHomer(homer_data,
+         top_n = 15,
+         type = "bar",
+         pvalue_col = "#4393C3",
+         target_col = "#D6604D",
+         title = "My Motif Enrichment")
 ```
 
 ## Usage: Volcano Plots
@@ -199,15 +204,16 @@ homer_output/
 
 ## Output
 
-The `vizHomerBar()` function produces a ComplexHeatmap plot with 5 columns:
+The `vizHomer()` function produces a `ComplexHeatmap` plot. The default `type = "dot"` features 4 columns, while `type = "bar"` features 5 columns:
 
-| Column | Description |
+| Column (type="dot") | Description |
 |--------|-------------|
 | Rank | Numerical rank of motif significance |
 | TF | Transcription factor name |
 | Motif | Sequence logo image |
-| -log(Pvalue) | Horizontal bar plot of significance |
-| % Targets | Horizontal bar plot of target enrichment |
+| -log10(Pvalue) | Dot plot where point size represents % Targets |
+
+*(When `type = "bar"` is used, the plot instead features two separate horizontal bar plots for -log(Pvalue) and % Targets).*
 
 ## Dependencies
 

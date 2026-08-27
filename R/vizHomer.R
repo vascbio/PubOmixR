@@ -93,7 +93,9 @@ setMethod("show", "HomerData", function(object) {
 #' \code{HomerData} object.
 #'
 #' @param homer_dir Character string. Path to the HOMER output directory
-#'   (the directory containing \code{knownResults.txt}).
+#'   (the directory containing \code{knownResults.txt} or \code{homerMotifs.all.motifs}).
+#' @param motif_type Character string. Type of motifs to read: "known" or "de novo".
+#'   Default is "known".
 #' @param p_threshold Numeric. Only include motifs with log p-value less than
 #'   this threshold (i.e., more significant). Default is 0 (include all).
 #' @param top_n Integer or NULL. If specified, only return the top N most
@@ -134,71 +136,121 @@ setMethod("show", "HomerData", function(object) {
 #' }
 #'
 #' @export
-readHomerDir <- function(homer_dir, p_threshold = 0.05, top_n = NULL) {
+readHomerDir <- function(homer_dir, motif_type = c("known", "de novo"), p_threshold = 0.05, top_n = NULL) {
+  motif_type <- match.arg(motif_type)
+  
   # --- Validate inputs ---
   homer_dir <- normalizePath(homer_dir, mustWork = TRUE)
 
-  results_file <- file.path(homer_dir, "knownResults.txt")
-  if (!file.exists(results_file)) {
-    stop(
-      "Cannot find 'knownResults.txt' in: ",
-      homer_dir,
-      "\nMake sure this is a valid HOMER output directory."
+  if (motif_type == "known") {
+    results_file <- file.path(homer_dir, "knownResults.txt")
+    if (!file.exists(results_file)) {
+      stop(
+        "Cannot find 'knownResults.txt' in: ",
+        homer_dir,
+        "\nMake sure this is a valid HOMER output directory."
+      )
+    }
+
+    logo_dir <- file.path(homer_dir, "knownResults")
+    if (!dir.exists(logo_dir)) {
+      stop(
+        "Cannot find 'knownResults/' subdirectory in: ",
+        homer_dir,
+        "\nMake sure this is a valid HOMER output directory."
+      )
+    }
+
+    # --- Parse knownResults.txt ---
+    # Read the data (skip header)
+    raw_data <- read.delim(
+      results_file,
+      header = TRUE,
+      sep = "\t",
+      stringsAsFactors = FALSE,
+      check.names = FALSE,
+      comment.char = ""
     )
-  }
 
-  logo_dir <- file.path(homer_dir, "knownResults")
-  if (!dir.exists(logo_dir)) {
-    stop(
-      "Cannot find 'knownResults/' subdirectory in: ",
-      homer_dir,
-      "\nMake sure this is a valid HOMER output directory."
+    if (ncol(raw_data) < 9) {
+      stop(
+        "knownResults.txt has fewer than 9 columns. ",
+        "Expected HOMER known motif results format."
+      )
+    }
+
+    # Extract and rename the key columns
+    motif_data <- data.frame(
+      rank = seq_len(nrow(raw_data)),
+      motif_name = .extract_tf_name(raw_data[[1]]),
+      motif_full = raw_data[[1]],
+      consensus = raw_data[[2]],
+      p_value = as.numeric(raw_data[[3]]),
+      log_p_value = as.numeric(raw_data[[4]]),
+      fdr = as.numeric(raw_data[[5]]),
+      target_num = .parse_count_column(raw_data[[6]]),
+      target_pct = .parse_pct_column(raw_data[[7]]),
+      bg_num = .parse_count_column(raw_data[[8]]),
+      bg_pct = .parse_pct_column(raw_data[[9]]),
+      stringsAsFactors = FALSE
     )
+  } else {
+    # motif_type == "de novo"
+    results_file <- file.path(homer_dir, "homerMotifs.all.motifs")
+    if (!file.exists(results_file)) {
+      stop(
+        "Cannot find 'homerMotifs.all.motifs' in: ",
+        homer_dir,
+        "\nMake sure this is a valid HOMER output directory."
+      )
+    }
+
+    logo_dir <- file.path(homer_dir, "homerResults")
+    if (!dir.exists(logo_dir)) {
+      stop(
+        "Cannot find 'homerResults/' subdirectory in: ",
+        homer_dir,
+        "\nMake sure this is a valid HOMER output directory."
+      )
+    }
+
+    lines <- readLines(results_file)
+    header_lines <- lines[grepl("^>", lines)]
+
+    if (length(header_lines) == 0) {
+      stop("No motifs found in homerMotifs.all.motifs")
+    }
+
+    parsed <- lapply(header_lines, function(x) {
+      parts <- strsplit(x, "\t")[[1]]
+      consensus <- gsub(">", "", parts[1])
+      motif_name <- parts[2]
+      log_p_value <- as.numeric(parts[4])
+      stats <- parts[6]
+      target_num <- as.numeric(sub(".*T:([0-9.]+)\\(.*", "\\1", stats))
+      target_pct <- as.numeric(sub(".*T:[0-9.]+\\(([0-9.]+)%\\).*", "\\1", stats))
+      bg_num <- as.numeric(sub(".*B:([0-9.]+)\\(.*", "\\1", stats))
+      bg_pct <- as.numeric(sub(".*B:[0-9.]+\\(([0-9.]+)%\\).*", "\\1", stats))
+      p_value <- as.numeric(sub(".*P:([0-9eE.+-]+).*", "\\1", stats))
+
+      data.frame(
+        motif_name = motif_name,
+        motif_full = motif_name,
+        consensus = consensus,
+        p_value = p_value,
+        log_p_value = log_p_value,
+        fdr = NA,
+        target_num = target_num,
+        target_pct = target_pct,
+        bg_num = bg_num,
+        bg_pct = bg_pct,
+        stringsAsFactors = FALSE
+      )
+    })
+
+    motif_data <- do.call(rbind, parsed)
+    motif_data$rank <- seq_len(nrow(motif_data))
   }
-
-  # --- Parse knownResults.txt ---
-  # Read the header line to determine column names
-  header_line <- readLines(results_file, n = 1)
-  header_fields <- strsplit(header_line, "\t")[[1]]
-
-  # Read the data (skip header)
-  raw_data <- read.delim(
-    results_file,
-    header = TRUE,
-    sep = "\t",
-    stringsAsFactors = FALSE,
-    check.names = FALSE,
-    comment.char = ""
-  )
-
-  # Standardize column names
-  # HOMER knownResults.txt has these columns:
-  # 1: Motif Name, 2: Consensus, 3: P-value, 4: Log P-value,
-  # 5: q-value (Benjamini), 6: # of Target Sequences with Motif(of <N>),
-  # 7: % of Target Sequences with Motif, 8: # of Background Sequences with Motif(of <N>),
-  # 9: % of Background Sequences with Motif
-  if (ncol(raw_data) < 9) {
-    stop(
-      "knownResults.txt has fewer than 9 columns. ",
-      "Expected HOMER known motif results format."
-    )
-  }
-
-  # Extract and rename the key columns
-  motif_data <- data.frame(
-    rank = seq_len(nrow(raw_data)),
-    motif_name = .extract_tf_name(raw_data[[1]]),
-    motif_full = raw_data[[1]],
-    consensus = raw_data[[2]],
-    p_value = as.numeric(raw_data[[3]]),
-    log_p_value = as.numeric(raw_data[[4]]),
-    fdr = as.numeric(raw_data[[5]]),
-    target_num = .parse_count_column(raw_data[[6]]),
-    target_pct = .parse_pct_column(raw_data[[7]]),
-    bg_num = .parse_count_column(raw_data[[8]]),
-    bg_pct = .parse_pct_column(raw_data[[9]]),
-    stringsAsFactors = FALSE
-  )
 
   # Make log_p_value negative (HOMER stores as negative log p-value)
   # Ensure it's the absolute value for plotting
@@ -229,20 +281,22 @@ readHomerDir <- function(homer_dir, p_threshold = 0.05, top_n = NULL) {
   logo_files <- character(nrow(motif_data))
   for (i in seq_len(nrow(motif_data))) {
     idx <- original_indices[i]
-    # Try both .logo.png and .logo.svg
-    png_file <- file.path(logo_dir, paste0("known", idx, ".logo.png"))
-    svg_file <- file.path(logo_dir, paste0("known", idx, ".logo.svg"))
+    if (motif_type == "known") {
+      png_file <- file.path(logo_dir, paste0("known", idx, ".logo.png"))
+      svg_file <- file.path(logo_dir, paste0("known", idx, ".logo.svg"))
+      missing_msg <- sprintf("Logo file not found for motif rank %d (known%d.logo.png)", i, idx)
+    } else {
+      png_file <- file.path(logo_dir, paste0("motif", idx, ".logo.png"))
+      svg_file <- file.path(logo_dir, paste0("motif", idx, ".logo.svg"))
+      missing_msg <- sprintf("Logo file not found for motif rank %d (motif%d.logo.png)", i, idx)
+    }
 
     if (file.exists(png_file)) {
       logo_files[i] <- png_file
     } else if (file.exists(svg_file)) {
       logo_files[i] <- svg_file
     } else {
-      warning(sprintf(
-        "Logo file not found for motif rank %d (known%d.logo.png)",
-        i,
-        idx
-      ))
+      warning(missing_msg)
       logo_files[i] <- NA_character_
     }
   }
@@ -258,8 +312,9 @@ readHomerDir <- function(homer_dir, p_threshold = 0.05, top_n = NULL) {
   )
 
   message(sprintf(
-    "Successfully parsed %d known motifs from: %s",
+    "Successfully parsed %d %s motifs from: %s",
     nrow(motif_data),
+    motif_type,
     homer_dir
   ))
 
@@ -345,7 +400,8 @@ readHomerDir <- function(homer_dir, p_threshold = 0.05, top_n = NULL) {
 #' @examples
 #' \dontrun{
 #' homer_data <- readHomerDir("/path/to/homer/output")
-#' vizHomerBar(homer_data, top_n = 15)
+#' vizHomer(homer_data, top_n = 15, type = "bar")
+#' vizHomer(homer_data, top_n = 15, type = "dot")
 #' }
 #'
 #' @import ComplexHeatmap
@@ -353,9 +409,10 @@ readHomerDir <- function(homer_dir, p_threshold = 0.05, top_n = NULL) {
 #' @importFrom png readPNG
 #' @importFrom circlize colorRamp2
 #' @export
-vizHomerBar <- function(
+vizHomer <- function(
   homer_data,
   top_n = NULL,
+  type = c("dot", "bar"),
   pvalue_col = "#2166AC",
   target_col = "#B2182B",
   title = "HOMER Known Motif Enrichment",
@@ -364,6 +421,7 @@ vizHomerBar <- function(
   row_height = 6,
   ...
 ) {
+  type <- match.arg(type)
   # Convert numeric parameters to grid units
   logo_width <- grid::unit(logo_width, "cm")
   bar_width <- grid::unit(bar_width, "cm")
@@ -398,7 +456,7 @@ vizHomerBar <- function(
   anno_rank <- anno_text(
     x = as.character(ranks),
     which = "row",
-    gp = gpar(fontsize = 9, fontface = "bold"),
+    gp = gpar(fontsize = 9, fontface = "plain"),
     width = unit(1, "cm")
   )
 
@@ -435,43 +493,84 @@ vizHomerBar <- function(
     anno_logo <- anno_empty(which = "row", width = logo_width)
   }
 
-  # --- Column 4: -log(P-value) bar plot ---
-  anno_pval <- anno_barplot(
-    x = neg_log_pval,
-    which = "row",
-    bar_width = 0.8,
-    width = bar_width,
-    gp = gpar(fill = pvalue_col, col = NA),
-    axis_param = list(
-      side = "top",
-      gp = gpar(fontsize = 7)
+  if (type == "bar") {
+    # --- Column 4: -log(P-value) bar plot ---
+    anno_pval <- anno_barplot(
+      x = neg_log_pval,
+      which = "row",
+      bar_width = 0.8,
+      width = bar_width,
+      gp = gpar(fill = pvalue_col, col = NA),
+      axis_param = list(
+        side = "top",
+        gp = gpar(fontsize = 7)
+      )
     )
-  )
 
-  # --- Column 5: Percent of targets bar plot ---
-  anno_target <- anno_barplot(
-    x = target_pct,
-    which = "row",
-    bar_width = 0.8,
-    width = bar_width,
-    gp = gpar(fill = target_col, col = NA),
-    axis_param = list(
-      side = "top",
-      gp = gpar(fontsize = 7)
+    # --- Column 5: Percent of targets bar plot ---
+    anno_target <- anno_barplot(
+      x = target_pct,
+      which = "row",
+      bar_width = 0.8,
+      width = bar_width,
+      gp = gpar(fill = target_col, col = NA),
+      axis_param = list(
+        side = "top",
+        gp = gpar(fontsize = 7)
+      )
     )
-  )
 
-  # --- Assemble row annotations ---
-  ha <- rowAnnotation(
-    Rank = anno_rank,
-    TF = anno_tf,
-    Motif = anno_logo,
-    `-log(Pvalue)` = anno_pval,
-    `% Targets` = anno_target,
-    annotation_name_rot = 0,
-    annotation_name_gp = gpar(fontsize = 9, fontface = "bold"),
-    gap = unit(2, "mm")
-  )
+    # --- Assemble row annotations ---
+    ha <- rowAnnotation(
+      Rank = anno_rank,
+      TF = anno_tf,
+      Motif = anno_logo,
+      `-log(Pvalue)` = anno_pval,
+      `% Targets` = anno_target,
+      annotation_name_rot = 0,
+      annotation_name_gp = gpar(fontsize = 9, fontface = "plain"),
+      gap = unit(2, "mm")
+    )
+  } else if (type == "dot") {
+    # For dot plot, use -log10(p_value) as specified
+    neg_log10_pval <- -log10(md$p_value)
+    
+    # Size logic for dot plot based on % Targets
+    s_min <- 2
+    s_max <- 6
+    if (max(target_pct) > min(target_pct)) {
+      size_mm <- s_min + (target_pct - min(target_pct)) / (max(target_pct) - min(target_pct)) * (s_max - s_min)
+    } else {
+      size_mm <- rep(s_max, length(target_pct))
+    }
+
+    # Create the dot annotation with no border and slight padding on X-axis
+    anno_dot <- anno_points(
+      x = neg_log10_pval,
+      which = "row",
+      pch = 16,
+      size = unit(size_mm, "mm"),
+      gp = gpar(col = pvalue_col),
+      width = bar_width,
+      border = TRUE,
+      ylim = c(0, max(neg_log10_pval, na.rm = TRUE) * 1.1),
+      axis_param = list(
+        side = "top",
+        gp = gpar(fontsize = 7)
+      )
+    )
+
+    # --- Assemble row annotations ---
+    ha <- rowAnnotation(
+      Rank = anno_rank,
+      TF = anno_tf,
+      Motif = anno_logo,
+      `-log10(Pvalue)` = anno_dot,
+      annotation_name_rot = 0,
+      annotation_name_gp = gpar(fontsize = 9, fontface = "plain"),
+      gap = unit(2, "mm")
+    )
+  }
 
   # --- Create a minimal dummy heatmap matrix ---
   # ComplexHeatmap requires a matrix; we use a 1-column invisible matrix
@@ -491,13 +590,61 @@ vizHomerBar <- function(
     cluster_rows = FALSE,
     cluster_columns = FALSE,
     row_title = NULL,
-    column_title = title,
-    column_title_gp = gpar(fontsize = 14, fontface = "bold"),
     height = row_height * n_motifs
   )
 
+  # Create a legend for the dot plot size if applicable
+  lgd_list <- list()
+  if (type == "dot") {
+    # Choose representative values for legend (min, median, max)
+    target_vals <- c(min(target_pct), median(target_pct), max(target_pct))
+    s_min <- 2
+    s_max <- 6
+    if (max(target_pct) > min(target_pct)) {
+      lgd_sizes <- s_min + (target_vals - min(target_pct)) / (max(target_pct) - min(target_pct)) * (s_max - s_min)
+    } else {
+      lgd_sizes <- rep(s_max, length(target_vals))
+    }
+    lgd <- Legend(
+      labels = paste0(round(target_vals), "%"),
+      title = "% Targets",
+      type = "points",
+      pch = 16,
+      legend_gp = gpar(col = pvalue_col),
+      size = unit(lgd_sizes, "mm"),
+      background = "transparent"
+    )
+    lgd_list <- list(lgd)
+  }
+
   # Draw the heatmap
-  draw(ht, ...)
+  if (length(lgd_list) > 0) {
+    draw(ht, annotation_legend_list = lgd_list, column_title = title, column_title_gp = gpar(fontsize = 14, fontface = "plain"), padding = unit(c(2, 2, 8, 2), "mm"), ...)
+  } else {
+    draw(ht, column_title = title, column_title_gp = gpar(fontsize = 14, fontface = "plain"), padding = unit(c(2, 2, 8, 2), "mm"), ...)
+  }
+
+  # --- Shade alternating rows ---
+  # Determine annotation names based on type
+  if (type == "bar") {
+    anno_names <- c("Rank", "TF", "Motif", "-log(Pvalue)", "% Targets")
+  } else {
+    anno_names <- c("Rank", "TF", "Motif", "-log10(Pvalue)")
+  }
+  
+  # Fill colors: alternating semi-transparent grey and NA
+  # Use 5% black for subtle shading
+  fill_cols <- c("#0000000D", NA)[1 + seq_len(n_motifs) %% 2] 
+  y_centers <- seq(1 - 0.5/n_motifs, 0 + 0.5/n_motifs, length.out = n_motifs)
+  
+  for (an in anno_names) {
+    tryCatch({
+      decorate_annotation(an, {
+        grid.rect(y = y_centers, height = 1/n_motifs, 
+                  gp = gpar(fill = fill_cols, col = NA))
+      }, slice = 1)
+    }, error = function(e) NULL)
+  }
 
   invisible(ht)
 }
