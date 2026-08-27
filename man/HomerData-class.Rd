@@ -28,7 +28,7 @@ An S4 class to store parsed HOMER known motif discovery results.
   }
 }
 \seealso{
-  \code{\link{readHomerDir}}, \code{\link{vizHomerBar}}
+  \code{\link{readHomerDir}}, \code{\link{vizHomer}}
 }
 \examples{
 \dontrun{

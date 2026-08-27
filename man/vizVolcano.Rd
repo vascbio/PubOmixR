@@ -10,6 +10,7 @@ vizVolcano(
   padj_col = "padj",
   lfc_threshold = 1,
   padj_cutoff = 0.05,
+  baseMean_col = "baseMean",
   col_up_high = "#E41A1C",
   col_up_low = "#FB9A99",
   col_down_high = "#1F78B4",
@@ -23,7 +24,8 @@ vizVolcano(
   label_size = 4,
   full_border = TRUE,
   top_n_labels = 10,
-  label_arrows = TRUE,
+  show_low_counts = FALSE,
+  label_arrows = FALSE,
   title = "Volcano Plot",
   xlab = bquote(log[2] * "(Fold Change)"),
   ylab = expression(-log[10] ~ italic(FDR)),
@@ -53,6 +55,10 @@ separate "large" from "small" significant changes. Default is \code{1}.}
 
 \item{padj_cutoff}{Numeric. Adjusted p-value cutoff for significance.
 Default is \code{0.05}.}
+
+\item{baseMean_col}{Character. Column name in \code{res} containing mean
+expression values (e.g., baseMean). Default is \code{"baseMean"}. If present,
+point size will reflect \code{log10(baseMean)}.}
 
 \item{col_up_high}{Character. Color for significant genes with
 \code{log2FoldChange > lfc_threshold}. Default is \code{"#E41A1C"} (red).}
@@ -95,8 +101,11 @@ If \code{FALSE}, use half open (L-shaped) border. Default is \code{TRUE}.}
 \item{top_n_labels}{Integer. Number of most significant genes (by padj) to
 label. Default is \code{10}. If 0, no top genes are labeled.}
 
+\item{show_low_counts}{Logical. Whether to display the count of significant
+genes that fall below the \code{lfc_threshold}. Default is \code{FALSE}.}
+
 \item{label_arrows}{Logical. Whether to use arrows to connect gene labels to
-their points. Default is \code{TRUE}.}
+their points. Default is \code{FALSE}.}
 
 \item{title}{Character. Plot title. Default is \code{"Volcano Plot"}.}
 

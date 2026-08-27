@@ -19,8 +19,9 @@ vizQuadrantScatter(
   palette = "default",
   features_to_label = NULL,
   top_n_labels = 5,
+  show_counts = TRUE,
   point_size = 1.2,
-  point_alpha = 1,
+  point_alpha = 0.7,
   label_size = 3,
   border_width = 0.4,
   full_border = TRUE,
@@ -72,9 +73,12 @@ If provided, overrides \code{top_n_labels}. Default is \code{NULL}.}
 \item{top_n_labels}{Integer. Number of top significant genes to label in
 each quadrant. Default is \code{5}.}
 
+\item{show_counts}{Logical. Whether to append gene counts to the legend labels.
+Default is \code{TRUE}.}
+
 \item{point_size}{Numeric. Size of the scatter points. Default is \code{1.2}.}
 
-\item{point_alpha}{Numeric. Transparency of the points. Default is \code{1} (no transparency).}
+\item{point_alpha}{Numeric. Transparency of the points. Default is \code{0.7}.}
 
 \item{label_size}{Numeric. Font size for feature labels. Default is \code{3}.}
 

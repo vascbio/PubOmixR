@@ -11,6 +11,9 @@ vizEnrichment(
   geneset_label = NULL,
   top_n_labels = 5,
   label_terms = NULL,
+  label_wrap = 40,
+  border_width = 0.2,
+  full_border = TRUE,
   xlim = NULL,
   ylim = NULL,
   ...
@@ -37,6 +40,14 @@ direction in the GSEA volcano plot. Default \code{5}.}
 \item{label_terms}{Character vector or \code{NULL}. Specific term names to
 label in the GSEA volcano plot. If provided, these are labelled in
 addition to the top N terms. Default \code{NULL}.}
+
+\item{label_wrap}{Integer. The maximum line length for term labels. Longer
+labels will be wrapped to multiple lines. Default \code{40}.}
+
+\item{border_width}{Numeric. Line width for axes and panel borders. Default \code{0.2}.}
+
+\item{full_border}{Logical. Whether to draw a complete rectangular box border
+(\code{TRUE}, default) or an open L-shaped axis line (\code{FALSE}).}
 
 \item{xlim}{Numeric vector of length 2 or \code{NULL}. Custom x-axis limits.}
 

@@ -9,7 +9,7 @@
 #' \describe{
 #'   \item{\code{\link{readHomerDir}}}{Parse a HOMER output directory and
 #'     return a \code{HomerData} object.}
-#'   \item{\code{\link{vizHomerBar}}}{Create a ComplexHeatmap visualization
+#'   \item{\code{\link{vizHomer}}}{Create a ComplexHeatmap visualization
 #'     of known motif enrichment results.}
 #'   \item{\code{\link{vizVolcano}}}{Create a volcano plot from DESeq2
 #'     differential expression results.}

@@ -44,7 +44,7 @@ The \code{knownResults.txt} file is expected to have the following columns
 }
 }
 \seealso{
-  \code{\link{HomerData-class}}, \code{\link{vizHomerBar}}
+  \code{\link{HomerData-class}}, \code{\link{vizHomer}}
 }
 \examples{
 \dontrun{
