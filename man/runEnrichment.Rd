@@ -105,9 +105,9 @@ Overrides \code{geneset}. Default \code{NULL}.}
 For ORA methods, a tibble of enrichment results, or a named list
 of tibbles when \code{split_by_direction = TRUE} or
 \code{subcategory = "all"}. For \code{"fgsea"}, a list containing
-\code{result} (a tibble of enrichment results) and \code{ranks} (a
-tibble containing the gene symbol, computed rank, log2 fold-change, and
-adjusted p-value).
+\code{result} (a tibble of enrichment results), \code{ranks} (the ranked
+input table), and \code{pathways} (the exact gene-set definitions used by
+fgsea).
 }
 \description{
 Performs over-representation analysis (ORA) via \code{gprofiler2::gost()}
@@ -151,7 +151,7 @@ For \code{"fgsea"}, all genes (optionally filtered by
 
 \examples{
 \dontrun{
-res <- read.csv("data/res_deseq2.csv")
+res <- read.csv("differential_expression.csv")
 
 # gost ORA with GO BP
 r1 <- runEnrichment(res, method = "gost", geneset = "GO")

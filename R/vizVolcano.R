@@ -298,11 +298,11 @@ vizVolcano <- function(
   sig_y <- -log10(padj_cutoff)
 
   # Lighter fills for each zone (using adjustcolor for transparency)
-  fill_up_high <- adjustcolor(col_up_high, alpha.f = shade_alpha)
-  fill_up_low <- adjustcolor(col_up_low, alpha.f = shade_alpha)
-  fill_down_high <- adjustcolor(col_down_high, alpha.f = shade_alpha)
-  fill_down_low <- adjustcolor(col_down_low, alpha.f = shade_alpha)
-  fill_ns <- adjustcolor(col_ns, alpha.f = shade_alpha)
+  fill_up_high <- grDevices::adjustcolor(col_up_high, alpha.f = shade_alpha)
+  fill_up_low <- grDevices::adjustcolor(col_up_low, alpha.f = shade_alpha)
+  fill_down_high <- grDevices::adjustcolor(col_down_high, alpha.f = shade_alpha)
+  fill_down_low <- grDevices::adjustcolor(col_down_low, alpha.f = shade_alpha)
+  fill_ns <- grDevices::adjustcolor(col_ns, alpha.f = shade_alpha)
 
   # ── Build the plot ────────────────────────────────────────────────────────
   p <- ggplot2::ggplot(
@@ -475,7 +475,7 @@ vizVolcano <- function(
     sig_up <- sig_df[sig_df$.lfc > 0, ]
     if (nrow(sig_up) > 0) {
       top_up <- sig_up[order(sig_up$.padj, decreasing = FALSE), ]
-      top_genes_up <- head(top_up[[gene_col]], top_n_labels)
+      top_genes_up <- utils::head(top_up[[gene_col]], top_n_labels)
       genes_to_label <- unique(c(genes_to_label, top_genes_up))
     }
 
@@ -483,7 +483,7 @@ vizVolcano <- function(
     sig_down <- sig_df[sig_df$.lfc < 0, ]
     if (nrow(sig_down) > 0) {
       top_down <- sig_down[order(sig_down$.padj, decreasing = FALSE), ]
-      top_genes_down <- head(top_down[[gene_col]], top_n_labels)
+      top_genes_down <- utils::head(top_down[[gene_col]], top_n_labels)
       genes_to_label <- unique(c(genes_to_label, top_genes_down))
     }
   }

@@ -52,6 +52,7 @@ setClass("HomerData",
 #' @param homer_dir The path to the HOMER output directory.
 #'
 #' @return A \code{HomerData} object.
+#' @rdname HomerData-class
 #' @export
 HomerData <- function(motif_data, logo_files, homer_dir) {
   new("HomerData",
@@ -96,8 +97,8 @@ setMethod("show", "HomerData", function(object) {
 #'   (the directory containing \code{knownResults.txt} or \code{homerMotifs.all.motifs}).
 #' @param motif_type Character string. Type of motifs to read: "known" or "de novo".
 #'   Default is "known".
-#' @param p_threshold Numeric. Only include motifs with log p-value less than
-#'   this threshold (i.e., more significant). Default is 0 (include all).
+#' @param p_threshold Numeric. Only include motifs with a raw p-value below
+#'   this threshold. Default is \code{0.05}.
 #' @param top_n Integer or NULL. If specified, only return the top N most
 #'   significant motifs. Default is NULL (return all).
 #'
@@ -141,6 +142,15 @@ readHomerDir <- function(homer_dir, motif_type = c("known", "de novo"), p_thresh
   
   # --- Validate inputs ---
   homer_dir <- normalizePath(homer_dir, mustWork = TRUE)
+  if (length(p_threshold) != 1L || !is.numeric(p_threshold) ||
+      is.na(p_threshold) || p_threshold <= 0 || p_threshold > 1) {
+    stop("'p_threshold' must be one numeric value in (0, 1].")
+  }
+  if (!is.null(top_n) &&
+      (length(top_n) != 1L || !is.numeric(top_n) || is.na(top_n) ||
+       top_n < 1 || top_n != as.integer(top_n))) {
+    stop("'top_n' must be NULL or a positive integer.")
+  }
 
   if (motif_type == "known") {
     results_file <- file.path(homer_dir, "knownResults.txt")
@@ -163,7 +173,7 @@ readHomerDir <- function(homer_dir, motif_type = c("known", "de novo"), p_thresh
 
     # --- Parse knownResults.txt ---
     # Read the data (skip header)
-    raw_data <- read.delim(
+    raw_data <- utils::read.delim(
       results_file,
       header = TRUE,
       sep = "\t",
@@ -259,6 +269,10 @@ readHomerDir <- function(homer_dir, motif_type = c("known", "de novo"), p_thresh
   # --- Apply filters ---
   # Only keep motifs with p-value below threshold (default 0.05)
   motif_data <- motif_data[motif_data$p_value < p_threshold, ]
+
+  if (nrow(motif_data) == 0L) {
+    stop("No motifs have a raw p-value below 'p_threshold' (", p_threshold, ").")
+  }
 
   if (!is.null(top_n)) {
     top_n <- min(top_n, nrow(motif_data))
@@ -379,7 +393,10 @@ readHomerDir <- function(homer_dir, motif_type = c("known", "de novo"), p_thresh
 #'
 #' @param homer_data A \code{\link{HomerData}} object.
 #' @param top_n Integer or NULL. Number of top motifs to display. If NULL,
-#'   all motifs are shown. Default is 20.
+#'   all motifs are shown. Default is \code{NULL}.
+#' @param type Character. \code{"dot"} (default) combines significance and
+#'   target percentage in one point annotation; \code{"bar"} draws separate
+#'   significance and target-percentage bars.
 #' @param pvalue_col Character. Color for the -log(P-value) bar plot.
 #'   Default is \code{"#2166AC"} (blue).
 #' @param target_col Character. Color for the target percentage bar plot.
@@ -428,7 +445,7 @@ vizHomer <- function(
   row_height <- grid::unit(row_height, "mm")
 
   # --- Validate input ---
-  if (!is(homer_data, "HomerData")) {
+  if (!methods::is(homer_data, "HomerData")) {
     stop(
       "homer_data must be a HomerData object. ",
       "Use readHomerDir() to create one."
@@ -597,7 +614,7 @@ vizHomer <- function(
   lgd_list <- list()
   if (type == "dot") {
     # Choose representative values for legend (min, median, max)
-    target_vals <- c(min(target_pct), median(target_pct), max(target_pct))
+    target_vals <- c(min(target_pct), stats::median(target_pct), max(target_pct))
     s_min <- 2
     s_max <- 6
     if (max(target_pct) > min(target_pct)) {

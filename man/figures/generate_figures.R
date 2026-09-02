@@ -14,11 +14,11 @@ source("R/vizGSEAVolcano.R")
 
 dir.create("man/figures", showWarnings = FALSE, recursive = TRUE)
 
-res <- read.table("data/deseq2_GSE159851_GBM.tsv", header = TRUE, sep = "\t", stringsAsFactors = FALSE)
+res <- read.table("inst/extdata/deseq2_GSE159851_GBM.tsv", header = TRUE, sep = "\t", stringsAsFactors = FALSE)
 
 # 1. GSEA
-gsea_file <- "/Users/me/.gemini/antigravity-ide/brain/e2a2bc56-b60f-43d9-a9f7-fe2df5dee9d1/scratch/gsea_res.rds"
-if (file.exists(gsea_file)) {
+gsea_file <- Sys.getenv("PUBOMIXR_GSEA_CACHE")
+if (nzchar(gsea_file) && file.exists(gsea_file)) {
   gsea_res <- readRDS(gsea_file)
 } else {
   gsea_res <- runEnrichment(res, method = "fgsea", geneset = "GO", subcategory = "BP")
@@ -34,8 +34,8 @@ p_gsea_ridge <- vizEnrichment(gsea_res, type = "ridge", showCategory = 8)
 ggsave("man/figures/vizEnrichment_ridge.png", plot = p_gsea_ridge, width = 8.5, height = 6.5, dpi = 200)
 
 # 2. ORA
-ora_file <- "/Users/me/.gemini/antigravity-ide/brain/e2a2bc56-b60f-43d9-a9f7-fe2df5dee9d1/scratch/ora_res.rds"
-if (file.exists(ora_file)) {
+ora_file <- Sys.getenv("PUBOMIXR_ORA_CACHE")
+if (nzchar(ora_file) && file.exists(ora_file)) {
   ora_res <- readRDS(ora_file)
 } else {
   ora_res <- runEnrichment(res, method = "gost", geneset = "GO", subcategory = "BP",

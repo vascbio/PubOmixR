@@ -116,8 +116,8 @@ are colored; non-significant features are shown in grey.
 }
 \examples{
 \dontrun{
-up <- read.csv("data/up_motifs.csv")
-down <- read.csv("data/down_motifs.csv")
+up <- read.csv(system.file("extdata", "up_motifs.csv", package = "PubOmixR"))
+down <- read.csv(system.file("extdata", "down_motifs.csv", package = "PubOmixR"))
 vizRankScatter(up, down)
 vizRankScatter(up, down, top_n_labels = 5, col_up = "firebrick")
 }

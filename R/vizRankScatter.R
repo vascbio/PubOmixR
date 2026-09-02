@@ -63,8 +63,8 @@
 #'
 #' @examples
 #' \dontrun{
-#' up <- read.csv("data/up_motifs.csv")
-#' down <- read.csv("data/down_motifs.csv")
+#' up <- read.csv(system.file("extdata", "up_motifs.csv", package = "PubOmixR"))
+#' down <- read.csv(system.file("extdata", "down_motifs.csv", package = "PubOmixR"))
 #' vizRankScatter(up, down)
 #' vizRankScatter(up, down, top_n_labels = 5, col_up = "firebrick")
 #' }
@@ -176,8 +176,8 @@ vizRankScatter <- function(
 
   # ── Significance shading ────────────────────────────────────────────────
   sig_y <- -log10(padj_cutoff)
-  fill_up <- adjustcolor(col_up, alpha.f = shade_alpha)
-  fill_down <- adjustcolor(col_down, alpha.f = shade_alpha)
+  fill_up <- grDevices::adjustcolor(col_up, alpha.f = shade_alpha)
+  fill_down <- grDevices::adjustcolor(col_down, alpha.f = shade_alpha)
 
   # ── X-axis breaks and labels ────────────────────────────────────────────
   x_breaks <- c(-n_down, 0, n_up)

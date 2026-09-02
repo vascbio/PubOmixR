@@ -12,6 +12,10 @@ Description: Parses and visualizes HOMER known motif discovery results and
     and gene set enrichment analysis (ORA via gprofiler2 or clusterProfiler,
     and GSEA via fgsea).
 License: MIT + file LICENSE
+URL: https://github.com/vascbio/PubOmixR
+BugReports: https://github.com/vascbio/PubOmixR/issues
+Depends:
+    R (>= 4.0)
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Imports:
@@ -34,8 +38,11 @@ Suggests:
     org.Mm.eg.db,
     patchwork,
     ggridges,
+    dplyr,
+    scales,
     data.table,
     tibble,
     testthat (>= 3.0.0)
 biocViews: Visualization, MotifDiscovery
 Config/roxygen2/version: 8.0.0
+Config/testthat/edition: 3

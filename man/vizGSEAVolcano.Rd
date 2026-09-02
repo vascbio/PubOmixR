@@ -62,9 +62,18 @@ significance filtering when labeling genes. Default is \code{1}.}
 \item{padj_cutoff}{Numeric. Adjusted p-value cutoff for significance when
 labeling genes. Default is \code{0.05}.}
 
+\item{baseMean_col}{Character. Column containing mean expression values.
+When present, point size is scaled by \code{log10(baseMean + 1)}.}
+
+\item{shade_alpha}{Numeric. Alpha transparency for significance-region
+shading. Default is \code{0.04}.}
+
 \item{barcode_alpha}{Numeric. Alpha transparency for the preranked list barcode lines. Default is \code{0.35}.}
 
 \item{highlight_alpha}{Numeric. Alpha transparency for the highlighted pathway points. Default is \code{0.75}.}
+
+\item{full_border}{Logical. Draw a complete panel border when \code{TRUE}
+or an L-shaped axis border when \code{FALSE}. Default is \code{TRUE}.}
 
 \item{point_size}{Numeric. Base point size for the volcano plot. Default is \code{1.2}.}
 

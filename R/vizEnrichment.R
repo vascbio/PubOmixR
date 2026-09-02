@@ -614,11 +614,11 @@ vizEnrichment <- function(
   # Identify terms to label
   pos_df <- plot_data[sig_pos, ]
   pos_df <- pos_df[order(pos_df$padj), ]
-  top_pos_terms <- head(pos_df$term_name, top_n_labels)
+  top_pos_terms <- utils::head(pos_df$term_name, top_n_labels)
 
   neg_df <- plot_data[sig_neg, ]
   neg_df <- neg_df[order(neg_df$padj), ]
-  top_neg_terms <- head(neg_df$term_name, top_n_labels)
+  top_neg_terms <- utils::head(neg_df$term_name, top_n_labels)
 
   all_label_terms <- unique(c(top_pos_terms, top_neg_terms, label_terms))
   plot_data$label <- ifelse(

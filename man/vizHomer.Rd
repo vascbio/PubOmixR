@@ -21,7 +21,11 @@ vizHomer(
 \item{homer_data}{A \code{\link{HomerData}} object.}
 
 \item{top_n}{Integer or NULL. Number of top motifs to display. If NULL,
-all motifs are shown. Default is 20.}
+all motifs are shown. Default is \code{NULL}.}
+
+\item{type}{Character. \code{"dot"} (default) combines significance and
+target percentage in one point annotation; \code{"bar"} draws separate
+significance and target-percentage bars.}
 
 \item{pvalue_col}{Character. Color for the -log(P-value) bar plot.
 Default is \code{"#2166AC"} (blue).}

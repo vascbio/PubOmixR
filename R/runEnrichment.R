@@ -86,12 +86,12 @@
 #' @return For ORA methods, a tibble of enrichment results, or a named list
 #'   of tibbles when \code{split_by_direction = TRUE} or
 #'   \code{subcategory = "all"}. For \code{"fgsea"}, a list containing
-#'   \code{result} (a tibble of enrichment results) and \code{ranks} (a
-#'   tibble containing the gene symbol, computed rank, log2 fold-change, and
-#'   adjusted p-value).
+#'   \code{result} (a tibble of enrichment results), \code{ranks} (the ranked
+#'   input table), and \code{pathways} (the exact gene-set definitions used by
+#'   fgsea).
 #' @examples
 #' \dontrun{
-#' res <- read.csv("data/res_deseq2.csv")
+#' res <- read.csv("differential_expression.csv")
 #'
 #' # gost ORA with GO BP
 #' r1 <- runEnrichment(res, method = "gost", geneset = "GO")
@@ -157,7 +157,13 @@ runEnrichment <- function(
   }
 
   # ── Resolve subcategory defaults and validate ──────────────────────────────
-  subcategory <- .resolve_subcategory(geneset, subcategory, method)
+  # A custom GMT file completely replaces the built-in gene-set selection.
+  # In particular, do not expand subcategory = "all" into repeated analyses.
+  if (!is.null(gmt_file)) {
+    subcategory <- NULL
+  } else {
+    subcategory <- .resolve_subcategory(geneset, subcategory, method)
+  }
 
   # ── Handle "all" subcategory by recursion ──────────────────────────────────
   if (!is.null(subcategory) && subcategory == "all") {
@@ -489,17 +495,18 @@ runEnrichment <- function(
   padj_method <- if (!is.null(correction_method)) correction_method else "BH"
 
   # ── Define the single-run enrichment function ───────────────────────────
+  backend <- .cp_backend(geneset, gmt_file)
   run_single <- function(gene_symbols) {
-    if (geneset == "GO") {
+    if (backend == "gmt") {
+      result <- .cp_enrich_gmt(
+        gene_symbols, gmt_file, pvalueCutoff, padj_method,
+        minGSSize, maxGSSize, ...
+      )
+    } else if (backend == "go") {
       result <- .cp_enrich_go(
         gene_symbols, species, subcategory, pvalueCutoff,
         padj_method, minGSSize, maxGSSize, simplify_go,
         simplify_cutoff, ...
-      )
-    } else if (!is.null(gmt_file)) {
-      result <- .cp_enrich_gmt(
-        gene_symbols, gmt_file, pvalueCutoff, padj_method,
-        minGSSize, maxGSSize, ...
       )
     } else {
       result <- .cp_enrich_geneset(
@@ -546,6 +553,16 @@ runEnrichment <- function(
 
 
 # -- clusterProfiler sub-helpers --
+
+.cp_backend <- function(geneset, gmt_file) {
+  if (!is.null(gmt_file)) {
+    "gmt"
+  } else if (identical(geneset, "GO")) {
+    "go"
+  } else {
+    "geneset"
+  }
+}
 
 .cp_enrich_go <- function(gene_symbols, species, subcategory,
                           pvalueCutoff, padj_method, minGSSize, maxGSSize,
@@ -683,8 +700,22 @@ runEnrichment <- function(
   lfc_vals <- res[[lfc_col]]
   pvals    <- res[[pvalue_col]]
 
+  if (!is.numeric(lfc_vals) || !is.numeric(pvals)) {
+    stop("GSEA fold-change and p-value columns must be numeric.")
+  }
+  if (any(!is.finite(lfc_vals)) ||
+      any(!is.finite(pvals)) ||
+      any(pvals < 0 | pvals > 1)) {
+    stop("GSEA fold changes must be finite and p-values must be finite values between 0 and 1.")
+  }
+
   # Replace p-value of 0 with smallest non-zero to avoid Inf
-  min_nonzero_p <- min(pvals[pvals > 0], na.rm = TRUE)
+  positive_p <- pvals[pvals > 0]
+  min_nonzero_p <- if (length(positive_p) > 0) {
+    min(positive_p)
+  } else {
+    .Machine$double.xmin
+  }
   pvals[pvals == 0] <- min_nonzero_p
 
   ranks <- sign(lfc_vals) * (-log10(pvals))
@@ -781,8 +812,8 @@ runEnrichment <- function(
   fgsea_result <- fgsea_result[order(fgsea_result$NES, decreasing = TRUE), ]
 
   # ── Add metadata columns ───────────────────────────────────────────────
-  source_label <- geneset
-  if (!is.null(subcategory)) {
+  source_label <- if (!is.null(gmt_file)) "custom" else geneset
+  if (is.null(gmt_file) && !is.null(subcategory)) {
     source_label <- paste0(geneset, ":", subcategory)
   }
   fgsea_result$source <- source_label
@@ -809,7 +840,8 @@ runEnrichment <- function(
 
   list(
     result = tibble::as_tibble(fgsea_result),
-    ranks  = ranked_tbl
+    ranks  = ranked_tbl,
+    pathways = pathways
   )
 }
 

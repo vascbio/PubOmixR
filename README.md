@@ -1,29 +1,28 @@
-# PubOmixR: Elegance and Simplicity in Multi-Omics Visualization (in development)
+# PubOmixR: Publication-Quality Omics Visualization and Enrichment
 
-**PubOmixR** is a comprehensive and extremely user-friendly R package designed to bridge the gap between complex multi-omics data and stunning, publication-quality figures. 
-
-Whether you are working with transcriptomics, genomics, or epigenomics, **PubOmixR** eliminates the pain of endless code-tweaking. It empowers researchers to transform raw analytical results into beautiful, journal-ready visualizations with just a few lines of code. 
-
-If you have ever felt frustrated by the thought, *"I have the data, but I don't know how to draw a good plot,"* PubOmixR is built exactly for you.
+**PubOmixR** is an R package for parsing and visualizing HOMER motif results,
+plotting differential-expression results, and running and visualizing ORA and
+GSEA enrichment analyses. It provides opinionated defaults while returning
+standard `ggplot2` or `ComplexHeatmap` objects for further customization.
 
 ---
 
 ## ✨ Key Features
 
-* **🧬 Comprehensive Multi-Omics Support** Seamlessly process, analyze, and visualize diverse omics datasets, including RNA-seq (transcriptomics), WGS/WES (genomics), and methylation/ChIP-seq (epigenomics).
-* **🎨 Publication-Ready by Default** Say goodbye to complex `ggplot2` parameter adjustments. PubOmixR comes with meticulously crafted built-in themes and color palettes tailored to meet the strict aesthetic standards of top-tier journals (e.g., *Nature*, *Science*, *Cell*).
-* **🚀 "Zero-Friction" User Experience** Designed with beginners and clinicians in mind. The API is incredibly straightforward—achieve complex multi-omics integration and visualization with "one-click" style functions.
-* **📊 Rich Visualization Gallery** Effortlessly generate high-quality heatmaps, volcano plots, PCA/UMAP scatter plots, violin plots, and multi-omics correlation networks out of the box.
+* **HOMER support:** Parse known and de novo motif output and display motif logos with enrichment statistics.
+* **Differential expression plots:** Create volcano, quadrant-comparison, and ranked scatter plots.
+* **Enrichment workflows:** Run ORA through g:Profiler or clusterProfiler and GSEA through fgsea.
+* **Composable output:** Receive regular plotting objects that can be extended or saved with standard R tools.
 
 ---
 
-## 🎯 Why Choose PubOmixR?
+## Why Choose PubOmixR?
 
 In modern bioinformatics, the hardest part often isn't running the pipeline—it's crafting the perfect figure for your manuscript. **PubOmixR** handles the heavy lifting of data reshaping and graphical mapping behind the scenes, allowing you to focus purely on the biology. You bring the data; we provide the aesthetics.
 
 ---
 
-## 📦 Installation
+## Installation
 
 You can install the development version of PubOmixR from GitHub with:
 
@@ -117,7 +116,7 @@ res <- read.csv("deseq2_results.csv")
 # 1. Run GSEA using fgsea (with automatic GO term simplification)
 gsea_res <- runEnrichment(res, method = "fgsea", geneset = "GO", subcategory = "BP",
                           simplify = TRUE, simplify_cutoff = 0.7,
-                          gene_col = "Symbol", lfc_col = "log2FoldChange",
+                          gene_col = "symbol", lfc_col = "log2FoldChange",
                           padj_col = "padj", pvalue_col = "pvalue")
 
 # 2. Visualize GSEA results
@@ -173,14 +172,16 @@ The `vizQuadrantScatter()` function compares two differential expression dataset
 
 ```r
 # 1. Read DESeq2 results for two conditions
-gbm <- read.table("data/GSE159851_GBM.tsv", header = TRUE, sep = "\t")
-met <- read.table("data/GSE159851_Metastasis.tsv", header = TRUE, sep = "\t")
+gbm_file <- system.file("extdata", "deseq2_GSE159851_GBM.tsv", package = "PubOmixR")
+met_file <- system.file("extdata", "deseq2_GSE159851_Metastasis.tsv", package = "PubOmixR")
+gbm <- read.table(gbm_file, header = TRUE, sep = "\t")
+met <- read.table(met_file, header = TRUE, sep = "\t")
 
 # 2. Visualize comparison
 vizQuadrantScatter(
   df1 = gbm, df2 = met,
   name1 = "GBM", name2 = "Metastasis",
-  merge_by = "Symbol",
+  merge_by = "symbol",
   padj_cutoff = 0.05,
   logfc_cutoff = 1,
   top_n_labels = 5,

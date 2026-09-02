@@ -28,8 +28,14 @@
 #'   significance filtering when labeling genes. Default is \code{1}.
 #' @param padj_cutoff Numeric. Adjusted p-value cutoff for significance when
 #'   labeling genes. Default is \code{0.05}.
+#' @param baseMean_col Character. Column containing mean expression values.
+#'   When present, point size is scaled by \code{log10(baseMean + 1)}.
+#' @param shade_alpha Numeric. Alpha transparency for significance-region
+#'   shading. Default is \code{0.04}.
 #' @param barcode_alpha Numeric. Alpha transparency for the preranked list barcode lines. Default is \code{0.35}.
 #' @param highlight_alpha Numeric. Alpha transparency for the highlighted pathway points. Default is \code{0.75}.
+#' @param full_border Logical. Draw a complete panel border when \code{TRUE}
+#'   or an L-shaped axis border when \code{FALSE}. Default is \code{TRUE}.
 #' @param point_size Numeric. Base point size for the volcano plot. Default is \code{1.2}.
 #' @param point_alpha Numeric. Alpha transparency for the volcano points. Default is \code{0.7}.
 #' @param label_size Numeric. Text size for gene labels. Default is \code{4}.
@@ -94,16 +100,14 @@ vizGSEAVolcano <- function(
   # ── Select Pathways ────────────────────────────────────────────────────────
   if (is.null(pathways)) {
     # Default: top 1 UP and top 1 DOWN by padj
-    top_up <- res_tbl %>%
-      dplyr::filter(NES > 0) %>%
-      dplyr::arrange(padj) %>%
-      utils::head(1) %>%
-      dplyr::pull(pathway)
-    top_down <- res_tbl %>%
-      dplyr::filter(NES < 0) %>%
-      dplyr::arrange(padj) %>%
-      utils::head(1) %>%
-      dplyr::pull(pathway)
+    top_up <- dplyr::filter(res_tbl, NES > 0)
+    top_up <- dplyr::arrange(top_up, padj)
+    top_up <- utils::head(top_up, 1)
+    top_up <- dplyr::pull(top_up, pathway)
+    top_down <- dplyr::filter(res_tbl, NES < 0)
+    top_down <- dplyr::arrange(top_down, padj)
+    top_down <- utils::head(top_down, 1)
+    top_down <- dplyr::pull(top_down, pathway)
     pathways <- unique(c(top_up, top_down))
     if (length(pathways) == 0) {
       stop(
@@ -132,13 +136,13 @@ vizGSEAVolcano <- function(
     subcategory <- NULL
   }
 
-  if (geneset == "custom") {
+  if (!is.null(gsea_res$pathways)) {
+    all_pathways <- gsea_res$pathways
+  } else if (geneset == "custom") {
     stop(
-      "Cannot automatically fetch gene sets for custom GMT files. Please use standard genesets."
+      "This legacy custom-GMT result does not contain pathway definitions. Re-run runEnrichment() with the current PubOmixR version."
     )
-  }
-
-  if (geneset == "TRANSFAC") {
+  } else if (geneset == "TRANSFAC") {
     all_pathways <- .get_msigdbr_pathways(species)
   } else {
     pw_data <- .get_geneset_fgsea_pathways(geneset, subcategory, species)
@@ -225,13 +229,15 @@ vizGSEAVolcano <- function(
   pw_genes_df <- pw_genes_df[pw_genes_df$gene %in% df_volcano[[gene_col]], ]
   
   # Assign a layer index to each occurrence of a gene (1st pathway = layer 1, 2nd = layer 2, etc.)
-  pw_genes_df <- pw_genes_df %>%
-    dplyr::group_by(gene) %>%
-    dplyr::mutate(layer_idx = dplyr::row_number()) %>%
-    dplyr::ungroup()
+  pw_genes_df <- dplyr::group_by(pw_genes_df, gene)
+  pw_genes_df <- dplyr::mutate(pw_genes_df, layer_idx = dplyr::row_number())
+  pw_genes_df <- dplyr::ungroup(pw_genes_df)
   
-  pw_genes_df <- pw_genes_df %>%
-    dplyr::left_join(df_volcano, by = setNames(gene_col, "gene"))
+  pw_genes_df <- dplyr::left_join(
+    pw_genes_df,
+    df_volcano,
+    by = stats::setNames(gene_col, "gene")
+  )
   pw_genes_df$pathway <- factor(pw_genes_df$pathway, levels = pathways)
 
   df_grey <- df_volcano[!df_volcano[[gene_col]] %in% pw_genes_df$gene, ]
@@ -371,10 +377,22 @@ vizGSEAVolcano <- function(
   genes_to_label <- label_genes
   if (top_n_genes_per_pathway > 0) {
     for (pw in pathways) {
-      sub_up <- pw_genes_df %>% dplyr::filter(pathway == pw, .data[[lfc_col]] > 0, .data[[padj_col]] < padj_cutoff) %>%
-        dplyr::arrange(.data[[padj_col]]) %>% utils::head(top_n_genes_per_pathway)
-      sub_down <- pw_genes_df %>% dplyr::filter(pathway == pw, .data[[lfc_col]] < 0, .data[[padj_col]] < padj_cutoff) %>%
-        dplyr::arrange(.data[[padj_col]]) %>% utils::head(top_n_genes_per_pathway)
+      sub_up <- dplyr::filter(
+        pw_genes_df,
+        pathway == pw,
+        .data[[lfc_col]] > 0,
+        .data[[padj_col]] < padj_cutoff
+      )
+      sub_up <- dplyr::arrange(sub_up, .data[[padj_col]])
+      sub_up <- utils::head(sub_up, top_n_genes_per_pathway)
+      sub_down <- dplyr::filter(
+        pw_genes_df,
+        pathway == pw,
+        .data[[lfc_col]] < 0,
+        .data[[padj_col]] < padj_cutoff
+      )
+      sub_down <- dplyr::arrange(sub_down, .data[[padj_col]])
+      sub_down <- utils::head(sub_down, top_n_genes_per_pathway)
       genes_to_label <- unique(c(genes_to_label, sub_up$gene, sub_down$gene))
     }
   }
@@ -382,7 +400,11 @@ vizGSEAVolcano <- function(
     if (!requireNamespace("ggrepel", quietly = TRUE)) {
       warning("Package 'ggrepel' is needed for labels.")
     } else {
-      label_df <- pw_genes_df %>% dplyr::filter(gene %in% genes_to_label, layer_idx == 1)
+      label_df <- dplyr::filter(
+        pw_genes_df,
+        gene %in% genes_to_label,
+        layer_idx == 1
+      )
       p_volc <- p_volc + ggrepel::geom_text_repel(
         data = label_df,
         ggplot2::aes(x = .data[[lfc_col]], y = y_pos, label = gene, color = pathway),
@@ -399,7 +421,7 @@ vizGSEAVolcano <- function(
   y_labels <- volc_breaks
   
   # Add pathway labels over barcodes (NES and padj only)
-  pw_res <- gsea_res$result %>% dplyr::filter(pathway %in% pathways)
+  pw_res <- dplyr::filter(gsea_res$result, pathway %in% pathways)
   annot_df <- data.frame(pathway = pathways)
   annot_df$y_pos <- barcode_start_y + (as.numeric(factor(annot_df$pathway, levels = pathways)) - 1) * barcode_step + (barcode_step / 2)
   idx <- match(annot_df$pathway, pw_res$pathway)
@@ -407,13 +429,13 @@ vizGSEAVolcano <- function(
   annot_df$padj <- pw_res$padj[idx]
   
   # Calculate significant up/down member genes for each pathway
-  counts_df <- pw_genes_df %>%
-    dplyr::group_by(pathway) %>%
-    dplyr::summarise(
-      n_up = sum(.data[[padj_col]] < padj_cutoff & .data[[lfc_col]] > lfc_threshold, na.rm = TRUE),
-      n_down = sum(.data[[padj_col]] < padj_cutoff & .data[[lfc_col]] < -lfc_threshold, na.rm = TRUE),
-      .groups = "drop"
-    )
+  counts_df <- dplyr::group_by(pw_genes_df, pathway)
+  counts_df <- dplyr::summarise(
+    counts_df,
+    n_up = sum(.data[[padj_col]] < padj_cutoff & .data[[lfc_col]] > lfc_threshold, na.rm = TRUE),
+    n_down = sum(.data[[padj_col]] < padj_cutoff & .data[[lfc_col]] < -lfc_threshold, na.rm = TRUE),
+    .groups = "drop"
+  )
   annot_df <- dplyr::left_join(annot_df, counts_df, by = "pathway")
   annot_df$n_up[is.na(annot_df$n_up)] <- 0
   annot_df$n_down[is.na(annot_df$n_down)] <- 0
