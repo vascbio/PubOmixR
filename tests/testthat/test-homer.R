@@ -1,6 +1,11 @@
+local_homer_dir <- function() {
+  path <- testthat::test_path("..", "..", "inst", "extdata", "res_homer")
+  testthat::skip_if_not(dir.exists(path), "Local HOMER test data is unavailable")
+  normalizePath(path)
+}
+
 test_that("included HOMER known and de novo results can be parsed", {
-  homer_dir <- system.file("extdata", "res_homer", package = "PubOmixR")
-  expect_true(nzchar(homer_dir))
+  homer_dir <- local_homer_dir()
 
   known <- suppressMessages(readHomerDir(homer_dir, top_n = 3))
   de_novo <- suppressMessages(
@@ -15,7 +20,7 @@ test_that("included HOMER known and de novo results can be parsed", {
 })
 
 test_that("p_threshold filters raw HOMER p-values", {
-  homer_dir <- system.file("extdata", "res_homer", package = "PubOmixR")
+  homer_dir <- local_homer_dir()
   parsed <- suppressMessages(readHomerDir(homer_dir, p_threshold = 1e-9))
 
   expect_true(all(parsed@motif_data$p_value < 1e-9))

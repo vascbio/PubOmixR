@@ -172,8 +172,8 @@ The `vizQuadrantScatter()` function compares two differential expression dataset
 
 ```r
 # 1. Read DESeq2 results for two conditions
-gbm_file <- system.file("extdata", "deseq2_GSE159851_GBM.tsv", package = "PubOmixR")
-met_file <- system.file("extdata", "deseq2_GSE159851_Metastasis.tsv", package = "PubOmixR")
+gbm_file <- "path/to/deseq2_GSE159851_GBM.tsv"
+met_file <- "path/to/deseq2_GSE159851_Metastasis.tsv"
 gbm <- read.table(gbm_file, header = TRUE, sep = "\t")
 met <- read.table(met_file, header = TRUE, sep = "\t")
 
