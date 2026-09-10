@@ -48,3 +48,29 @@ test_that("advanced GSEA plot uses embedded custom pathway definitions", {
   )
   expect_s3_class(plot, "ggplot")
 })
+
+test_that("vizRankScatter returns a ggplot object and validates inputs", {
+  df_up <- data.frame(
+    motif.name = c("TF1", "TF2", "TF3"),
+    p.adjust = c(0.001, 0.02, 0.1)
+  )
+  df_down <- data.frame(
+    motif.name = c("TF4", "TF5", "TF6"),
+    p.adjust = c(0.0001, 0.03, 0.2)
+  )
+
+  # Input validation
+  expect_error(vizRankScatter("not_a_df", df_down))
+  expect_error(vizRankScatter(df_up, "not_a_df"))
+  expect_error(vizRankScatter(df_up[, "motif.name", drop = FALSE], df_down))
+
+  # Successful plot generation
+  p <- suppressMessages(vizRankScatter(df_up, df_down, top_n_labels = 2))
+  expect_s3_class(p, "ggplot")
+
+  # Custom features to label
+  p_custom <- suppressMessages(
+    vizRankScatter(df_up, df_down, features_to_label = c("TF1", "TF4"), full_border = FALSE)
+  )
+  expect_s3_class(p_custom, "ggplot")
+})

@@ -42,8 +42,10 @@
 #'   Default is \code{0.7}.
 #' @param label_size Numeric. Font size for feature labels.
 #'   Default is \code{3.5}.
-#' @param label_arrows Logical. Whether to use arrows to connect labels
-#'   to their points. Default is \code{TRUE}.
+#' @param label_arrows Logical. Whether to draw line segments connecting
+#'   labels to their points. Default is \code{TRUE}.
+#' @param segment_width Numeric. Line width for connecting segments between
+#'   labels and points. Default is \code{0.25}.
 #' @param shade_alpha Numeric. Alpha transparency for the significance
 #'   region shading (0 = invisible, 1 = opaque). Default is \code{0.06}.
 #' @param border_width Numeric. Line width for axis lines and panel
@@ -87,6 +89,7 @@ vizRankScatter <- function(
   point_alpha = 0.7,
   label_size = 3.5,
   label_arrows = TRUE,
+  segment_width = 0.25,
   shade_alpha = 0.06,
   border_width = 0.2,
   full_border = TRUE,
@@ -368,24 +371,54 @@ vizRankScatter <- function(
       )
 
       if (requireNamespace("ggrepel", quietly = TRUE)) {
-        arrow_opt <- if (label_arrows) {
-          grid::arrow(length = grid::unit(0.015, "npc"), type = "closed")
-        } else {
-          NULL
-        }
-        seg_color <- if (label_arrows) "grey30" else NA
+        seg_color_up <- if (label_arrows) darken_color(col_up) else NA
+        seg_color_down <- if (label_arrows) darken_color(col_down) else NA
 
-        p <- p +
-          ggrepel::geom_text_repel(
-            data = label_df,
-            ggplot2::aes(label = .data[[label_col]]),
-            color = label_df$label_color,
-            size = label_size,
-            max.overlaps = Inf,
-            arrow = arrow_opt,
-            segment.color = seg_color,
-            show.legend = FALSE
-          )
+        # Split labels by direction so each set can be nudged into
+        # the opposing blank quadrant (upper-left for Up, lower-right
+        # for Down), keeping text away from the dense point cloud.
+        label_up_df <- label_df[label_df$direction == "Up", ]
+        label_down_df <- label_df[label_df$direction == "Down", ]
+
+        if (nrow(label_up_df) > 0) {
+          p <- p +
+            ggrepel::geom_text_repel(
+              data = label_up_df,
+              ggplot2::aes(label = .data[[label_col]]),
+              color = label_up_df$label_color,
+              size = label_size,
+              max.overlaps = Inf,
+              arrow = NULL,
+              segment.color = seg_color_up,
+              segment.curvature = -0.2,
+              segment.size = segment_width,
+              segment.ncp = 3,
+              xlim = c(NA, 0),
+              direction = "y",
+              hjust = 1,
+              show.legend = FALSE
+            )
+        }
+
+        if (nrow(label_down_df) > 0) {
+          p <- p +
+            ggrepel::geom_text_repel(
+              data = label_down_df,
+              ggplot2::aes(label = .data[[label_col]]),
+              color = label_down_df$label_color,
+              size = label_size,
+              max.overlaps = Inf,
+              arrow = NULL,
+              segment.color = seg_color_down,
+              segment.curvature = -0.2,
+              segment.ncp = 3,
+              xlim = c(0, NA),
+              segment.size = segment_width,
+              direction = "y",
+              hjust = 0,
+              show.legend = FALSE
+            )
+        }
       } else {
         warning(
           "Package 'ggrepel' is needed for labels. ",

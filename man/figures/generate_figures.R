@@ -11,6 +11,7 @@ source("R/vizEnrichment.R")
 source("R/vizVolcano.R")
 source("R/vizQuadrantScatter.R")
 source("R/vizGSEAVolcano.R")
+source("R/vizRankScatter.R")
 
 dir.create("man/figures", showWarnings = FALSE, recursive = TRUE)
 
@@ -56,5 +57,16 @@ p_gsea_adv <- vizGSEAVolcano(
   lfc_threshold = 1
 )
 ggsave("man/figures/vizGSEAVolcano.png", plot = p_gsea_adv, width = 8, height = 6, dpi = 200)
+
+# 4. vizRankScatter
+up_df <- read.csv("inst/extdata/up_motifs.csv")
+down_df <- read.csv("inst/extdata/down_motifs.csv")
+p_rank <- vizRankScatter(
+  up_df = up_df,
+  down_df = down_df,
+  top_n_labels = 10,
+  title = "Rank Scatter Plot"
+)
+ggsave("man/figures/vizRankScatter.png", plot = p_rank, width = 7.5, height = 6.5, dpi = 200)
 
 cat("All man/figures generated successfully!\n")

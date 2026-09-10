@@ -189,6 +189,49 @@ vizQuadrantScatter(
 )
 ```
 
+## Usage: Rank Scatter Plots
+
+The `vizRankScatter()` function generates publication-quality scatter plots visualizing both up- and down-regulated features (such as motif enrichment or differential expression results) by significance rank and adjusted p-value. Each dataset is ranked separately by adjusted p-value, creating a characteristic mirrored curve where the most significant features appear at the top-right (Up) and bottom-left (Down).
+
+It features:
+* **Mirrored Rank Scale**: Outer edges represent the most significant features (rank 1), curving inward toward non-significant features at the center.
+* **Opposing Blank-Region Labeling**: Automatically positions feature labels in the opposing empty quadrants to prevent overcrowding the dense point clouds.
+* **Curved Color-Matched Segments**: Elegant curved leader lines connecting labels directly to their corresponding data points with direction-matched coloring.
+* **Customizable Cutoffs & Geometries**: Adjustable significance cutoffs, zone shading transparency, feature designation (`features_to_label`), and box or L-shaped borders.
+
+<img src="man/figures/vizRankScatter.png" width="550px"/>
+
+```r
+library(PubOmixR)
+
+# 1. Read up- and down-regulated motif enrichment results
+up <- read.csv("path/to/up_motifs.csv")
+down <- read.csv("path/to/down_motifs.csv")
+
+# 2. Basic rank scatter plot with top 10 labels per direction
+vizRankScatter(
+  up_df = up,
+  down_df = down,
+  padj_col = "p.adjust",
+  label_col = "motif.name",
+  padj_cutoff = 0.05,
+  top_n_labels = 10,
+  col_up = "#E41A1C",
+  col_down = "#1F78B4"
+)
+
+# 3. Customize with specific features to label, custom axis limits, or L-border
+vizRankScatter(
+  up_df = up,
+  down_df = down,
+  padj_cutoff = 0.01,
+  features_to_label = c("STAT1::STAT2", "IRF1", "RREB1"),
+  full_border = FALSE,   # Half-open L-shaped border
+  segment_width = 0.2,   # Custom line thickness
+  title = "Transcription Factor Motif Rank Plot"
+)
+```
+
 ## Expected HOMER Directory Structure
 
 The HOMER output directory should contain:
