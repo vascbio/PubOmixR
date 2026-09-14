@@ -613,10 +613,10 @@ vizEnrichment <- function(
   )
   plot_data$nlog_pv[is.infinite(plot_data$nlog_pv)] <- max_val * 1.1
 
-  # Determine significance categories (always use padj for significance call)
+  # Determine significance categories
   plot_data$sig <- "Not Significant"
-  sig_pos <- plot_data$padj < 0.05 & plot_data$NES > 0
-  sig_neg <- plot_data$padj < 0.05 & plot_data$NES < 0
+  sig_pos <- plot_data[[pv_col]] < 0.05 & plot_data$NES > 0
+  sig_neg <- plot_data[[pv_col]] < 0.05 & plot_data$NES < 0
   plot_data$sig[sig_pos] <- "Significant (Positive)"
   plot_data$sig[sig_neg] <- "Significant (Negative)"
   plot_data$sig <- factor(
@@ -731,10 +731,10 @@ vizEnrichment <- function(
     stop("No fgsea results to plot.")
   }
 
-  # Filter significant (always use padj for filtering)
-  sig_df <- df[df$padj < 0.05, , drop = FALSE]
+  # Filter significant
+  sig_df <- df[df[[pv_col]] < 0.05, , drop = FALSE]
   if (nrow(sig_df) == 0) {
-    stop("No significant terms (padj < 0.05) to plot.")
+    stop(paste0("No significant terms (", pv_col, " < 0.05) to plot."))
   }
   # Select p-value column for color mapping
   sig_df$.pv <- sig_df[[pv_col]]
@@ -840,10 +840,10 @@ vizEnrichment <- function(
   if (is.null(df) || nrow(df) == 0) {
     stop("No fgsea results to plot.")
   }
-  # Filter significant (always use padj for filtering)
-  sig_df <- df[df$padj < 0.05, , drop = FALSE]
+  # Filter significant
+  sig_df <- df[df[[pv_col]] < 0.05, , drop = FALSE]
   if (nrow(sig_df) == 0) {
-    stop("No significant terms (padj < 0.05) to plot.")
+    stop(paste0("No significant terms (", pv_col, " < 0.05) to plot."))
   }
 
   # Top N most significant with positive NES
