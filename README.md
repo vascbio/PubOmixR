@@ -126,7 +126,7 @@ vizEnrichment(gsea_res, type = "bar")     # Divergent bar plot
 
 # 3. Run ORA (split into up- and down-regulated automatically)
 ora_res <- runEnrichment(res, method = "gost", geneset = "GO", subcategory = "BP",
-                         lfc_threshold = 1, padj_cutoff = 0.05)
+                         DEG_lfc_threshold = 1, DEG_padj_threshold = 0.05)
 
 # 4. Visualize ORA results
 vizEnrichment(ora_res, type = "dot")      # Side-by-side dot plots

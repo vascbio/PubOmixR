@@ -11,6 +11,7 @@ vizEnrichment(
   geneset_label = NULL,
   top_n_labels = 5,
   label_terms = NULL,
+  pvalue_type = c("padj", "pvalue"),
   label_wrap = 40,
   border_width = 0.2,
   full_border = TRUE,
@@ -40,6 +41,10 @@ direction in the GSEA volcano plot. Default \code{5}.}
 \item{label_terms}{Character vector or \code{NULL}. Specific term names to
 label in the GSEA volcano plot. If provided, these are labelled in
 addition to the top N terms. Default \code{NULL}.}
+
+\item{pvalue_type}{Character. Which p-value to use for coloring and axis
+labels: \code{"padj"} (default) uses the adjusted p-value (FDR), while
+\code{"pvalue"} uses the raw (unadjusted) p-value.}
 
 \item{label_wrap}{Integer. The maximum line length for term labels. Longer
 labels will be wrapped to multiple lines. Default \code{40}.}

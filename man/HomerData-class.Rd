@@ -33,3 +33,4 @@ ordered by rank.}
 
 \item{\code{homer_dir}}{A character string of the original HOMER output directory.}
 }}
+

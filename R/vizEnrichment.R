@@ -50,6 +50,9 @@
 #' @param label_terms Character vector or \code{NULL}. Specific term names to
 #'   label in the GSEA volcano plot. If provided, these are labelled in
 #'   addition to the top N terms. Default \code{NULL}.
+#' @param pvalue_type Character. Which p-value to use for coloring and axis
+#'   labels: \code{"padj"} (default) uses the adjusted p-value (FDR), while
+#'   \code{"pvalue"} uses the raw (unadjusted) p-value.
 #' @param label_wrap Integer. The maximum line length for term labels. Longer
 #'   labels will be wrapped to multiple lines. Default \code{40}.
 #' @param border_width Numeric. Line width for axes and panel borders. Default \code{0.2}.
@@ -84,6 +87,7 @@ vizEnrichment <- function(
   geneset_label = NULL,
   top_n_labels = 5,
   label_terms = NULL,
+  pvalue_type = c("padj", "pvalue"),
   label_wrap = 40,
   border_width = 0.2,
   full_border = TRUE,
@@ -91,6 +95,7 @@ vizEnrichment <- function(
   ylim = NULL,
   ...
 ) {
+  pvalue_type <- match.arg(pvalue_type)
   # ── Determine if input is ORA or GSEA ──────────────────────────────────────
   is_gsea <- is.list(res) && "ranks" %in% names(res) && "result" %in% names(res)
   is_ora_split <- is.list(res) && "up" %in% names(res) && "down" %in% names(res)
@@ -119,6 +124,7 @@ vizEnrichment <- function(
         res$result,
         top_n_labels = top_n_labels,
         label_terms = label_terms,
+        pvalue_type = pvalue_type,
         label_wrap = label_wrap,
         border_width = border_width,
         full_border = full_border,
@@ -131,6 +137,7 @@ vizEnrichment <- function(
         res$result,
         res$ranks,
         showCategory,
+        pvalue_type = pvalue_type,
         label_wrap = label_wrap,
         border_width = border_width,
         full_border = full_border,
@@ -143,6 +150,7 @@ vizEnrichment <- function(
         res$result,
         showCategory,
         geneset_label = geneset_label,
+        pvalue_type = pvalue_type,
         label_wrap = label_wrap,
         border_width = border_width,
         full_border = full_border,
@@ -188,6 +196,7 @@ vizEnrichment <- function(
         dn_data,
         showCategory,
         geneset_label = geneset_label,
+        pvalue_type = pvalue_type,
         label_wrap = label_wrap,
         border_width = border_width,
         full_border = full_border,
@@ -200,6 +209,7 @@ vizEnrichment <- function(
         up_data,
         dn_data,
         showCategory,
+        pvalue_type = pvalue_type,
         label_wrap = label_wrap,
         border_width = border_width,
         full_border = full_border,
@@ -227,9 +237,11 @@ vizEnrichment <- function(
       return(NULL)
     }
 
+    # gost results: p_value is already corrected; no separate raw p-value
     std_df <- data.frame(
       term_name = df$term_name,
       padj = df$p_value,
+      pval = df$p_value,
       count = df$intersection_size,
       ratio = df$intersection_size / df$query_size,
       stringsAsFactors = FALSE
@@ -248,6 +260,7 @@ vizEnrichment <- function(
     std_df <- data.frame(
       term_name = df$term_name,
       padj = df$p.adjust,
+      pval = if ("pvalue" %in% colnames(df)) df$pvalue else df$p.adjust,
       count = df$Count,
       ratio = unname(ratio_num),
       stringsAsFactors = FALSE
@@ -383,6 +396,7 @@ vizEnrichment <- function(
   dn_data,
   n,
   geneset_label = NULL,
+  pvalue_type = "padj",
   label_wrap = 40,
   border_width = 0.2,
   full_border = TRUE,
@@ -390,18 +404,20 @@ vizEnrichment <- function(
   ylim = NULL,
   ...
 ) {
+  pv_col <- if (pvalue_type == "pvalue") "pval" else "padj"
+  pv_label <- if (pvalue_type == "pvalue") expression(italic("P-value")) else expression(italic("FDR"))
   up_top <- .filter_top_ora(up_data, n)
   dn_top <- .filter_top_ora(dn_data, n)
 
   if (!is.null(up_top)) {
     up_top$direction <- "Up"
-    up_top$score <- -log10(up_top$padj)
+    up_top$score <- -log10(up_top[[pv_col]])
     up_top$term_name <- .wrap_text(up_top$term_name, width = label_wrap)
     up_top$plot_label <- up_top$term_name
   }
   if (!is.null(dn_top)) {
     dn_top$direction <- "Down"
-    dn_top$score <- log10(dn_top$padj)
+    dn_top$score <- log10(dn_top[[pv_col]])
     dn_top$term_name <- .wrap_text(dn_top$term_name, width = label_wrap)
     dn_top$plot_label <- dn_top$term_name
   }
@@ -458,7 +474,7 @@ vizEnrichment <- function(
       guide = "none"
     ) +
     ggplot2::labs(
-      x = bquote("-log"[10] ~ italic("FDR")),
+      x = bquote("-log"[10] ~ .(pv_label)),
       y = ylab
     ) +
     ggplot2::scale_x_continuous(
@@ -482,6 +498,7 @@ vizEnrichment <- function(
   up_data,
   dn_data,
   n,
+  pvalue_type = "padj",
   label_wrap = 40,
   border_width = 0.2,
   full_border = TRUE,
@@ -489,6 +506,8 @@ vizEnrichment <- function(
   ylim = NULL,
   ...
 ) {
+  pv_col <- if (pvalue_type == "pvalue") "pval" else "padj"
+  pv_label <- if (pvalue_type == "pvalue") expression(italic("P-value")) else expression(italic("FDR"))
   if (!requireNamespace("patchwork", quietly = TRUE)) {
     stop(
       "Package 'patchwork' is required to combine dot plots. ",
@@ -513,17 +532,18 @@ vizEnrichment <- function(
     df <- df[order(df$ratio), ]
     df$term_name <- factor(df$term_name, levels = unique(df$term_name))
 
+    pv_vals <- df[[pv_col]]
     p <- ggplot2::ggplot(df, ggplot2::aes(x = ratio, y = term_name)) +
       .add_stripes(length(levels(df$term_name))) +
       ggplot2::geom_point(
-        ggplot2::aes(size = count, fill = padj),
+        ggplot2::aes(size = count, fill = pv_vals),
         shape = 21,
         color = "black",
         stroke = 0.5
       ) +
       ggplot2::scale_fill_gradientn(
         colors = c(color, "#FFFFFF"),
-        name = expression(italic("FDR")),
+        name = pv_label,
         trans = "log10",
         labels = .sci_label_expr,
         guide = ggplot2::guide_colorbar(reverse = TRUE, order = 1)
@@ -562,6 +582,7 @@ vizEnrichment <- function(
   df,
   top_n_labels = 5,
   label_terms = NULL,
+  pvalue_type = "padj",
   label_wrap = 40,
   border_width = 0.2,
   full_border = TRUE,
@@ -569,6 +590,8 @@ vizEnrichment <- function(
   ylim = NULL,
   ...
 ) {
+  pv_col <- if (pvalue_type == "pvalue") "pval" else "padj"
+  pv_label <- if (pvalue_type == "pvalue") expression(italic("P-value")) else expression(italic("FDR"))
   if (is.null(df) || nrow(df) == 0) {
     stop("No fgsea results to plot.")
   }
@@ -581,16 +604,16 @@ vizEnrichment <- function(
   }
 
   plot_data <- df
-  plot_data$nlog_padj <- -log10(plot_data$padj)
+  plot_data$nlog_pv <- -log10(plot_data[[pv_col]])
 
   # Cap infinite values
   max_val <- max(
-    plot_data$nlog_padj[is.finite(plot_data$nlog_padj)],
+    plot_data$nlog_pv[is.finite(plot_data$nlog_pv)],
     na.rm = TRUE
   )
-  plot_data$nlog_padj[is.infinite(plot_data$nlog_padj)] <- max_val * 1.1
+  plot_data$nlog_pv[is.infinite(plot_data$nlog_pv)] <- max_val * 1.1
 
-  # Determine significance categories
+  # Determine significance categories (always use padj for significance call)
   plot_data$sig <- "Not Significant"
   sig_pos <- plot_data$padj < 0.05 & plot_data$NES > 0
   sig_neg <- plot_data$padj < 0.05 & plot_data$NES < 0
@@ -611,13 +634,13 @@ vizEnrichment <- function(
     "Not Significant" = "grey70"
   )
 
-  # Identify terms to label
+  # Identify terms to label (rank by the selected p-value type)
   pos_df <- plot_data[sig_pos, ]
-  pos_df <- pos_df[order(pos_df$padj), ]
+  pos_df <- pos_df[order(pos_df[[pv_col]]), ]
   top_pos_terms <- utils::head(pos_df$term_name, top_n_labels)
 
   neg_df <- plot_data[sig_neg, ]
-  neg_df <- neg_df[order(neg_df$padj), ]
+  neg_df <- neg_df[order(neg_df[[pv_col]]), ]
   top_neg_terms <- utils::head(neg_df$term_name, top_n_labels)
 
   all_label_terms <- unique(c(top_pos_terms, top_neg_terms, label_terms))
@@ -627,11 +650,11 @@ vizEnrichment <- function(
     NA_character_
   )
 
-  y_range <- diff(range(plot_data$nlog_padj[is.finite(plot_data$nlog_padj)], na.rm = TRUE))
+  y_range <- diff(range(plot_data$nlog_pv[is.finite(plot_data$nlog_pv)], na.rm = TRUE))
   if (is.na(y_range) || y_range == 0) y_range <- 1
   nudge_val <- y_range * 0.08
 
-  p <- ggplot2::ggplot(plot_data, ggplot2::aes(x = NES, y = nlog_padj)) +
+  p <- ggplot2::ggplot(plot_data, ggplot2::aes(x = NES, y = nlog_pv)) +
     ggplot2::geom_hline(
       yintercept = -log10(0.05),
       linetype = "dashed",
@@ -671,7 +694,7 @@ vizEnrichment <- function(
     ) +
     ggplot2::labs(
       x = "Normalized Enrichment Score",
-      y = bquote("-log"[10] ~ italic("FDR"))
+      y = bquote("-log"[10] ~ .(pv_label))
     ) +
     .theme_enrichment(border_width = border_width, full_border = full_border) +
     ggplot2::theme(
@@ -694,6 +717,7 @@ vizEnrichment <- function(
   df,
   n,
   geneset_label = NULL,
+  pvalue_type = "padj",
   label_wrap = 40,
   border_width = 0.2,
   full_border = TRUE,
@@ -701,26 +725,30 @@ vizEnrichment <- function(
   ylim = NULL,
   ...
 ) {
+  pv_col <- if (pvalue_type == "pvalue") "pval" else "padj"
+  pv_label <- if (pvalue_type == "pvalue") expression(italic("P-value")) else expression(italic("FDR"))
   if (is.null(df) || nrow(df) == 0) {
     stop("No fgsea results to plot.")
   }
 
-  # Filter significant
+  # Filter significant (always use padj for filtering)
   sig_df <- df[df$padj < 0.05, , drop = FALSE]
   if (nrow(sig_df) == 0) {
     stop("No significant terms (padj < 0.05) to plot.")
   }
+  # Select p-value column for color mapping
+  sig_df$.pv <- sig_df[[pv_col]]
 
   # Top N most significant with positive NES
   pos_df <- sig_df[sig_df$NES > 0, , drop = FALSE]
-  pos_df <- pos_df[order(pos_df$padj), ]
+  pos_df <- pos_df[order(pos_df[[pv_col]]), ]
   if (nrow(pos_df) > n) {
     pos_df <- pos_df[1:n, ]
   }
 
   # Top N most significant with negative NES
   neg_df <- sig_df[sig_df$NES < 0, , drop = FALSE]
-  neg_df <- neg_df[order(neg_df$padj), ]
+  neg_df <- neg_df[order(neg_df[[pv_col]]), ]
   if (nrow(neg_df) > n) {
     neg_df <- neg_df[1:n, ]
   }
@@ -751,7 +779,7 @@ vizEnrichment <- function(
     limits_x <- xlim
   }
 
-  p <- ggplot2::ggplot(bar_df, ggplot2::aes(x = NES, y = y_pos, fill = padj)) +
+  p <- ggplot2::ggplot(bar_df, ggplot2::aes(x = NES, y = y_pos, fill = .pv)) +
     .add_stripes(length(levels(bar_df$y_pos))) +
     ggplot2::geom_col(width = 0.7, color = "black", linewidth = 0.2) +
     ggplot2::geom_text(
@@ -761,7 +789,7 @@ vizEnrichment <- function(
     ) +
     ggplot2::scale_fill_gradientn(
       colors = c("#E41A1C", "#FB9A99", "#A6CEE3", "#1F78B4"),
-      name = expression(italic("FDR")),
+      name = pv_label,
       trans = "log10",
       labels = .sci_label_expr,
       guide = ggplot2::guide_colorbar(reverse = TRUE)
@@ -792,6 +820,7 @@ vizEnrichment <- function(
   df,
   ranks,
   n,
+  pvalue_type = "padj",
   label_wrap = 40,
   border_width = 0.2,
   full_border = TRUE,
@@ -799,6 +828,8 @@ vizEnrichment <- function(
   ylim = NULL,
   ...
 ) {
+  pv_col <- if (pvalue_type == "pvalue") "pval" else "padj"
+  pv_label <- if (pvalue_type == "pvalue") expression(italic("P-value")) else expression(italic("FDR"))
   if (!requireNamespace("ggridges", quietly = TRUE)) {
     stop(
       "Package 'ggridges' is required for ridge plots. ",
@@ -809,7 +840,7 @@ vizEnrichment <- function(
   if (is.null(df) || nrow(df) == 0) {
     stop("No fgsea results to plot.")
   }
-  # Filter significant
+  # Filter significant (always use padj for filtering)
   sig_df <- df[df$padj < 0.05, , drop = FALSE]
   if (nrow(sig_df) == 0) {
     stop("No significant terms (padj < 0.05) to plot.")
@@ -817,14 +848,14 @@ vizEnrichment <- function(
 
   # Top N most significant with positive NES
   pos_df <- sig_df[sig_df$NES > 0, , drop = FALSE]
-  pos_df <- pos_df[order(pos_df$padj), ]
+  pos_df <- pos_df[order(pos_df[[pv_col]]), ]
   if (nrow(pos_df) > n) {
     pos_df <- pos_df[1:n, ]
   }
 
   # Top N most significant with negative NES
   neg_df <- sig_df[sig_df$NES < 0, , drop = FALSE]
-  neg_df <- neg_df[order(neg_df$padj), ]
+  neg_df <- neg_df[order(neg_df[[pv_col]]), ]
   if (nrow(neg_df) > n) {
     neg_df <- neg_df[1:n, ]
   }
@@ -841,7 +872,7 @@ vizEnrichment <- function(
     genes <- ridge_df$leadingEdge[[i]]
     data.frame(
       term_name = rep(ridge_df$term_name[i], length(genes)),
-      padj = rep(ridge_df$padj[i], length(genes)),
+      .pv = rep(ridge_df[[pv_col]][i], length(genes)),
       NES = rep(ridge_df$NES[i], length(genes)),
       gene = genes,
       stringsAsFactors = FALSE
@@ -905,10 +936,10 @@ vizEnrichment <- function(
   nudge_amount <- diff(lfc_range) * 0.01
   label_df$text_x <- ifelse(label_df$NES > 0, -nudge_amount, nudge_amount)
 
-  p <- ggplot2::ggplot(long_df, ggplot2::aes(x = LFC, y = y_pos, fill = padj)) +
+  p <- ggplot2::ggplot(long_df, ggplot2::aes(x = LFC, y = y_pos, fill = .pv)) +
     .add_stripes(length(levels(long_df$y_pos))) +
     ggridges::geom_density_ridges(
-      ggplot2::aes(point_color = padj),
+      ggplot2::aes(point_color = .pv),
       jittered_points = TRUE,
       position = ggridges::position_points_jitter(width = 0.05, height = 0),
       point_shape = '|',
@@ -926,7 +957,7 @@ vizEnrichment <- function(
     ) +
     ggplot2::scale_fill_gradientn(
       colors = c("#E41A1C", "#FB9A99", "white", "#A6CEE3", "#1F78B4"),
-      name = expression(italic("FDR")),
+      name = pv_label,
       trans = "log10",
       labels = .sci_label_expr,
       guide = ggplot2::guide_colorbar(reverse = TRUE),

@@ -18,11 +18,11 @@ runEnrichment(
   pvalue_col = "pvalue",
   gene_col = "symbol",
   basemean_col = "baseMean",
-  lfc_threshold = 1,
-  padj_cutoff = 0.05,
+  DEG_lfc_threshold = 1,
+  DEG_padj_threshold = 0.05,
   basemean_cutoff = NULL,
   correction_method = NULL,
-  pvalueCutoff = 0.05,
+  enrichment_padj_cutoff = 0.05,
   minGSSize = 10,
   maxGSSize = 500,
   gmt_file = NULL,
@@ -77,10 +77,10 @@ ranking). Default \code{"pvalue"}.}
 \item{basemean_col}{Character. Column name for base mean expression.
 Default \code{"baseMean"}.}
 
-\item{lfc_threshold}{Numeric. \code{|LFC|} cutoff for ORA gene filtering.
+\item{DEG_lfc_threshold}{Numeric. \code{|LFC|} cutoff for ORA gene filtering.
 Default \code{1}.}
 
-\item{padj_cutoff}{Numeric. Adjusted p-value cutoff for ORA. Default
+\item{DEG_padj_threshold}{Numeric. Adjusted p-value cutoff for ORA. Default
 \code{0.05}.}
 
 \item{basemean_cutoff}{Numeric or \code{NULL}. Minimum baseMean filter.
@@ -89,7 +89,7 @@ Applied to both ORA and GSEA. Default \code{NULL}.}
 \item{correction_method}{Character or \code{NULL}. Multiple testing
 correction method. Default \code{NULL} (uses each backend's default).}
 
-\item{pvalueCutoff}{Numeric. Significance threshold for enrichment
+\item{enrichment_padj_cutoff}{Numeric. Significance threshold for enrichment
 results. Default \code{0.05}.}
 
 \item{minGSSize}{Integer. Minimum gene set size. Default \code{10}.}
@@ -135,7 +135,7 @@ TRANSFAC). Genes are ranked by
 \section{Gene set filtering (ORA only)}{
 
 For ORA methods (\code{"gost"} and \code{"clusterProfiler"}), genes are
-first filtered by \code{padj_cutoff}, \code{lfc_threshold}, and optionally
+first filtered by \code{DEG_padj_threshold}, \code{DEG_lfc_threshold}, and optionally
 \code{basemean_cutoff}. When \code{split_by_direction = TRUE}, up-regulated
 (\code{LFC > 0}) and down-regulated (\code{LFC < 0}) genes are analysed
 separately.
@@ -145,8 +145,8 @@ separately.
 
 For \code{"fgsea"}, all genes (optionally filtered by
 \code{basemean_cutoff}) are ranked by
-\code{sign(LFC) * -log10(p-value)}. The \code{lfc_threshold},
-\code{padj_cutoff}, and \code{split_by_direction} arguments are ignored.
+\code{sign(LFC) * -log10(p-value)}. The \code{DEG_lfc_threshold},
+\code{DEG_padj_threshold}, and \code{split_by_direction} arguments are ignored.
 }
 
 \examples{

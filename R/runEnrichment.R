@@ -22,7 +22,7 @@
 #'
 #' @section Gene set filtering (ORA only):
 #' For ORA methods (\code{"gost"} and \code{"clusterProfiler"}), genes are
-#' first filtered by \code{padj_cutoff}, \code{lfc_threshold}, and optionally
+#' first filtered by \code{DEG_padj_threshold}, \code{DEG_lfc_threshold}, and optionally
 #' \code{basemean_cutoff}. When \code{split_by_direction = TRUE}, up-regulated
 #' (\code{LFC > 0}) and down-regulated (\code{LFC < 0}) genes are analysed
 #' separately.
@@ -30,8 +30,8 @@
 #' @section GSEA ranking:
 #' For \code{"fgsea"}, all genes (optionally filtered by
 #' \code{basemean_cutoff}) are ranked by
-#' \code{sign(LFC) * -log10(p-value)}. The \code{lfc_threshold},
-#' \code{padj_cutoff}, and \code{split_by_direction} arguments are ignored.
+#' \code{sign(LFC) * -log10(p-value)}. The \code{DEG_lfc_threshold},
+#' \code{DEG_padj_threshold}, and \code{split_by_direction} arguments are ignored.
 #'
 #' @param res A \code{data.frame} (or tibble) of differential expression
 #'   results. Must contain columns for log2 fold-change, adjusted p-value,
@@ -67,15 +67,15 @@
 #'   \code{"symbol"}.
 #' @param basemean_col Character. Column name for base mean expression.
 #'   Default \code{"baseMean"}.
-#' @param lfc_threshold Numeric. \code{|LFC|} cutoff for ORA gene filtering.
+#' @param DEG_lfc_threshold Numeric. \code{|LFC|} cutoff for ORA gene filtering.
 #'   Default \code{1}.
-#' @param padj_cutoff Numeric. Adjusted p-value cutoff for ORA. Default
+#' @param DEG_padj_threshold Numeric. Adjusted p-value cutoff for ORA. Default
 #'   \code{0.05}.
 #' @param basemean_cutoff Numeric or \code{NULL}. Minimum baseMean filter.
 #'   Applied to both ORA and GSEA. Default \code{NULL}.
 #' @param correction_method Character or \code{NULL}. Multiple testing
 #'   correction method. Default \code{NULL} (uses each backend's default).
-#' @param pvalueCutoff Numeric. Significance threshold for enrichment
+#' @param enrichment_padj_cutoff Numeric. Significance threshold for enrichment
 #'   results. Default \code{0.05}.
 #' @param minGSSize Integer. Minimum gene set size. Default \code{10}.
 #' @param maxGSSize Integer. Maximum gene set size. Default \code{500}.
@@ -130,11 +130,11 @@ runEnrichment <- function(
   pvalue_col         = "pvalue",
   gene_col           = "symbol",
   basemean_col       = "baseMean",
-  lfc_threshold      = 1,
-  padj_cutoff        = 0.05,
+  DEG_lfc_threshold      = 1,
+  DEG_padj_threshold        = 0.05,
   basemean_cutoff    = NULL,
   correction_method  = NULL,
-  pvalueCutoff       = 0.05,
+  enrichment_padj_cutoff       = 0.05,
   minGSSize          = 10,
   maxGSSize          = 500,
   gmt_file           = NULL,
@@ -180,10 +180,10 @@ runEnrichment <- function(
           simplify = simplify, simplify_cutoff = simplify_cutoff,
           lfc_col = lfc_col, padj_col = padj_col, pvalue_col = pvalue_col,
           gene_col = gene_col, basemean_col = basemean_col,
-          lfc_threshold = lfc_threshold, padj_cutoff = padj_cutoff,
+          DEG_lfc_threshold = DEG_lfc_threshold, DEG_padj_threshold = DEG_padj_threshold,
           basemean_cutoff = basemean_cutoff,
           correction_method = correction_method,
-          pvalueCutoff = pvalueCutoff, minGSSize = minGSSize,
+          enrichment_padj_cutoff = enrichment_padj_cutoff, minGSSize = minGSSize,
           maxGSSize = maxGSSize, gmt_file = gmt_file, ...
         ),
         error = function(e) {
@@ -278,8 +278,8 @@ runEnrichment <- function(
       res = res, species = species, geneset = geneset,
       subcategory = subcategory, split_by_direction = split_by_direction,
       lfc_col = lfc_col, padj_col = padj_col, gene_col = gene_col,
-      lfc_threshold = lfc_threshold, padj_cutoff = padj_cutoff,
-      correction_method = correction_method, pvalueCutoff = pvalueCutoff,
+      DEG_lfc_threshold = DEG_lfc_threshold, DEG_padj_threshold = DEG_padj_threshold,
+      correction_method = correction_method, enrichment_padj_cutoff = enrichment_padj_cutoff,
       gmt_file = gmt_file, ...
     )
   } else if (method == "clusterprofiler") {
@@ -288,8 +288,8 @@ runEnrichment <- function(
       subcategory = subcategory, split_by_direction = split_by_direction,
       simplify_go = simplify, simplify_cutoff = simplify_cutoff,
       lfc_col = lfc_col, padj_col = padj_col, gene_col = gene_col,
-      lfc_threshold = lfc_threshold, padj_cutoff = padj_cutoff,
-      correction_method = correction_method, pvalueCutoff = pvalueCutoff,
+      DEG_lfc_threshold = DEG_lfc_threshold, DEG_padj_threshold = DEG_padj_threshold,
+      correction_method = correction_method, enrichment_padj_cutoff = enrichment_padj_cutoff,
       minGSSize = minGSSize, maxGSSize = maxGSSize,
       gmt_file = gmt_file, ...
     )
@@ -298,7 +298,7 @@ runEnrichment <- function(
       res = res, species = species, geneset = geneset,
       subcategory = subcategory, lfc_col = lfc_col,
       padj_col = padj_col, pvalue_col = pvalue_col, gene_col = gene_col,
-      correction_method = correction_method, pvalueCutoff = pvalueCutoff,
+      correction_method = correction_method, enrichment_padj_cutoff = enrichment_padj_cutoff,
       minGSSize = minGSSize, maxGSSize = maxGSSize,
       simplify_go = simplify, simplify_cutoff = simplify_cutoff,
       gmt_file = gmt_file, ...
@@ -356,8 +356,8 @@ runEnrichment <- function(
 # ============================================================================
 
 .run_ora <- function(res, species, geneset, subcategory, split_by_direction,
-                     lfc_col, padj_col, gene_col, lfc_threshold, padj_cutoff,
-                     correction_method, pvalueCutoff, gmt_file, ...) {
+                     lfc_col, padj_col, gene_col, DEG_lfc_threshold, DEG_padj_threshold,
+                     correction_method, enrichment_padj_cutoff, gmt_file, ...) {
 
   if (!requireNamespace("gprofiler2", quietly = TRUE)) {
     stop("Package 'gprofiler2' is required for gost ORA. ",
@@ -365,16 +365,16 @@ runEnrichment <- function(
   }
 
   # ── Filter significant genes ─────────────────────────────────────────────
-  sig <- res[abs(res[[lfc_col]]) > lfc_threshold &
-               res[[padj_col]] < padj_cutoff, , drop = FALSE]
+  sig <- res[abs(res[[lfc_col]]) > DEG_lfc_threshold &
+               res[[padj_col]] < DEG_padj_threshold, , drop = FALSE]
   if (nrow(sig) == 0) {
     warning("No genes pass the significance filters (",
-            "|", lfc_col, "| > ", lfc_threshold,
-            " and ", padj_col, " < ", padj_cutoff, ").")
+            "|", lfc_col, "| > ", DEG_lfc_threshold,
+            " and ", padj_col, " < ", DEG_padj_threshold, ").")
     return(NULL)
   }
   message("ORA: ", nrow(sig), " significant genes (|", lfc_col, "| > ",
-          lfc_threshold, ", ", padj_col, " < ", padj_cutoff, ").")
+          DEG_lfc_threshold, ", ", padj_col, " < ", DEG_padj_threshold, ").")
 
   # ── Map species ─────────────────────────────────────────────────────────
   organism <- switch(species, human = "hsapiens", mouse = "mmusculus")
@@ -401,7 +401,7 @@ runEnrichment <- function(
   # ── Build gost arguments ────────────────────────────────────────────────
   gost_args <- list(
     organism = organism, sources = gp_source,
-    user_threshold = pvalueCutoff, significant = TRUE, ...
+    user_threshold = enrichment_padj_cutoff, significant = TRUE, ...
   )
   if (!is.null(correction_method)) {
     gost_args$correction_method <- correction_method
@@ -473,8 +473,8 @@ runEnrichment <- function(
 .run_clusterProfiler <- function(
   res, species, geneset, subcategory, split_by_direction,
   simplify_go, simplify_cutoff,
-  lfc_col, padj_col, gene_col, lfc_threshold, padj_cutoff,
-  correction_method, pvalueCutoff, minGSSize, maxGSSize,
+  lfc_col, padj_col, gene_col, DEG_lfc_threshold, DEG_padj_threshold,
+  correction_method, enrichment_padj_cutoff, minGSSize, maxGSSize,
   gmt_file, ...
 ) {
 
@@ -484,8 +484,8 @@ runEnrichment <- function(
   }
 
   # ── Filter significant genes ─────────────────────────────────────────────
-  sig <- res[abs(res[[lfc_col]]) > lfc_threshold &
-               res[[padj_col]] < padj_cutoff, , drop = FALSE]
+  sig <- res[abs(res[[lfc_col]]) > DEG_lfc_threshold &
+               res[[padj_col]] < DEG_padj_threshold, , drop = FALSE]
   if (nrow(sig) == 0) {
     warning("No genes pass the significance filters.")
     return(NULL)
@@ -499,19 +499,19 @@ runEnrichment <- function(
   run_single <- function(gene_symbols) {
     if (backend == "gmt") {
       result <- .cp_enrich_gmt(
-        gene_symbols, gmt_file, pvalueCutoff, padj_method,
+        gene_symbols, gmt_file, enrichment_padj_cutoff, padj_method,
         minGSSize, maxGSSize, ...
       )
     } else if (backend == "go") {
       result <- .cp_enrich_go(
-        gene_symbols, species, subcategory, pvalueCutoff,
+        gene_symbols, species, subcategory, enrichment_padj_cutoff,
         padj_method, minGSSize, maxGSSize, simplify_go,
         simplify_cutoff, ...
       )
     } else {
       result <- .cp_enrich_geneset(
         gene_symbols, geneset, subcategory, species,
-        pvalueCutoff, padj_method, minGSSize, maxGSSize, ...
+        enrichment_padj_cutoff, padj_method, minGSSize, maxGSSize, ...
       )
     }
     result
@@ -565,7 +565,7 @@ runEnrichment <- function(
 }
 
 .cp_enrich_go <- function(gene_symbols, species, subcategory,
-                          pvalueCutoff, padj_method, minGSSize, maxGSSize,
+                          enrichment_padj_cutoff, padj_method, minGSSize, maxGSSize,
                           simplify_go, simplify_cutoff, ...) {
   orgdb <- .get_orgdb(species)
 
@@ -574,7 +574,7 @@ runEnrichment <- function(
     OrgDb         = orgdb,
     keyType       = "SYMBOL",
     ont           = subcategory,
-    pvalueCutoff  = pvalueCutoff,
+    enrichment_padj_cutoff  = enrichment_padj_cutoff,
     pAdjustMethod = padj_method,
     minGSSize     = minGSSize,
     maxGSSize     = maxGSSize,
@@ -599,7 +599,7 @@ runEnrichment <- function(
 
 
 .cp_enrich_geneset <- function(gene_symbols, geneset, subcategory, species,
-                               pvalueCutoff, padj_method, minGSSize,
+                               enrichment_padj_cutoff, padj_method, minGSSize,
                                maxGSSize, ...) {
   if (geneset == "TRANSFAC") {
     gs <- .get_msigdbr_term2gene(species)
@@ -611,7 +611,7 @@ runEnrichment <- function(
     gene          = gene_symbols,
     TERM2GENE     = gs$term2gene,
     TERM2NAME     = gs$term2name,
-    pvalueCutoff  = pvalueCutoff,
+    enrichment_padj_cutoff  = enrichment_padj_cutoff,
     pAdjustMethod = padj_method,
     minGSSize     = minGSSize,
     maxGSSize     = maxGSSize,
@@ -631,7 +631,7 @@ runEnrichment <- function(
 }
 
 
-.cp_enrich_gmt <- function(gene_symbols, gmt_file, pvalueCutoff,
+.cp_enrich_gmt <- function(gene_symbols, gmt_file, enrichment_padj_cutoff,
                            padj_method, minGSSize, maxGSSize, ...) {
   if (!file.exists(gmt_file)) stop("GMT file not found: ", gmt_file)
   message("Reading custom GMT file: ", gmt_file)
@@ -651,7 +651,7 @@ runEnrichment <- function(
   enrich_result <- clusterProfiler::enricher(
     gene          = gene_symbols,
     TERM2GENE     = term2gene,
-    pvalueCutoff  = pvalueCutoff,
+    enrichment_padj_cutoff  = enrichment_padj_cutoff,
     pAdjustMethod = padj_method,
     minGSSize     = minGSSize,
     maxGSSize     = maxGSSize,
@@ -687,7 +687,7 @@ runEnrichment <- function(
 
 .run_gsea <- function(res, species, geneset, subcategory,
                       lfc_col, padj_col, pvalue_col, gene_col,
-                      correction_method, pvalueCutoff,
+                      correction_method, enrichment_padj_cutoff,
                       minGSSize, maxGSSize, simplify_go, simplify_cutoff,
                       gmt_file, ...) {
 
@@ -765,10 +765,10 @@ runEnrichment <- function(
 
   # ── Filter by significance ─────────────────────────────────────────────
   n_total <- nrow(fgsea_result)
-  fgsea_result <- fgsea_result[fgsea_result$padj < pvalueCutoff, ,
+  fgsea_result <- fgsea_result[fgsea_result$padj < enrichment_padj_cutoff, ,
                                drop = FALSE]
   message("fgsea: ", nrow(fgsea_result), " / ", n_total,
-          " gene sets significant (padj < ", pvalueCutoff, ").")
+          " gene sets significant (padj < ", enrichment_padj_cutoff, ").")
 
   # ── Simplify GO Terms (if requested) ──────────────────────────────────
   if (geneset == "GO" && simplify_go && is.null(gmt_file)) {

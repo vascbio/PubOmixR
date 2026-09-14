@@ -49,7 +49,7 @@ test_that("custom GMT GSEA retains its source and pathway definitions", {
       gmt_file = gmt,
       minGSSize = 5,
       maxGSSize = 50,
-      pvalueCutoff = 1
+      enrichment_padj_cutoff = 1
     )
   )
 

@@ -21,6 +21,7 @@ vizRankScatter(
   point_alpha = 0.7,
   label_size = 3.5,
   label_arrows = TRUE,
+  segment_width = 0.25,
   shade_alpha = 0.06,
   border_width = 0.2,
   full_border = TRUE,
@@ -75,8 +76,11 @@ Default is \code{0.7}.}
 \item{label_size}{Numeric. Font size for feature labels.
 Default is \code{3.5}.}
 
-\item{label_arrows}{Logical. Whether to use arrows to connect labels
-to their points. Default is \code{TRUE}.}
+\item{label_arrows}{Logical. Whether to draw line segments connecting
+labels to their points. Default is \code{TRUE}.}
+
+\item{segment_width}{Numeric. Line width for connecting segments between
+labels and points. Default is \code{0.25}.}
 
 \item{shade_alpha}{Numeric. Alpha transparency for the significance
 region shading (0 = invisible, 1 = opaque). Default is \code{0.06}.}
