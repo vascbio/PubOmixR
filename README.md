@@ -194,10 +194,10 @@ vizQuadrantScatter(
 The `vizRankScatter()` function generates publication-quality scatter plots visualizing both up- and down-regulated features (such as motif enrichment or differential expression results) by significance rank and adjusted p-value. Each dataset is ranked separately by adjusted p-value, creating a characteristic mirrored curve where the most significant features appear at the top-right (Up) and bottom-left (Down).
 
 It features:
-* **Mirrored Rank Scale**: Outer edges represent the most significant features (rank 1), curving inward toward non-significant features at the center.
-* **Opposing Blank-Region Labeling**: Automatically positions feature labels in the opposing empty quadrants to prevent overcrowding the dense point clouds.
-* **Curved Color-Matched Segments**: Elegant curved leader lines connecting labels directly to their corresponding data points with direction-matched coloring.
-* **Customizable Cutoffs & Geometries**: Adjustable significance cutoffs, zone shading transparency, feature designation (`features_to_label`), and box or L-shaped borders.
+* **Mirrored Rank Scale**: Outer edges represent the most significant features (rank 1), curving inward toward non-significant features at the center. Scatter dot sizes scale with `-log10(FDR)`, making rank 1 the largest within each direction.
+* **Opposing-Quadrant Rank Index**: Selected features (10 per side by default) appear beside legible colored, rank-numbered badges in the empty upper-left (Up) and lower-right (Down) quadrants at a consistent line spacing; lists longer than 12 rows split into two columns.
+* **Sparse Dot Numbers**: Rank 1 in each selected direction and every fifth selected rank thereafter are numbered at the gene-label font size, clear of the nearby point cloud and connected to their dots by thin lines (change the interval with `rank_number_every`).
+* **Customizable Cutoffs & Geometries**: Adjusted significance cutoffs, bounded shading, feature designation (`features_to_label`), and borders remain configurable. With `filename`, the default export is 4.5 × 9 inches; width and height can be changed independently. Significant counts (numbers only, without Up/Down text) appear in normal-weight text slightly inset from the top center of the Up quadrant and bottom center of the Down quadrant.
 
 <img src="man/figures/vizRankScatter.png" width="550px"/>
 
@@ -215,7 +215,9 @@ vizRankScatter(
   padj_col = "p.adjust",
   label_col = "motif.name",
   padj_cutoff = 0.05,
-  top_n_labels = 10,
+  top_n_labels_up = 5,    # Label up to five significant up motifs
+  top_n_labels_down = 25, # List up to 25 significant down motifs in two columns
+  rank_number_every = 5,  # Number ranks 1, 5, 10, 15, ... beside their dots
   col_up = "#E41A1C",
   col_down = "#1F78B4"
 )
@@ -227,10 +229,20 @@ vizRankScatter(
   padj_cutoff = 0.01,
   features_to_label = c("STAT1::STAT2", "IRF1", "RREB1"),
   full_border = FALSE,   # Half-open L-shaped border
-  segment_width = 0.2,   # Custom line thickness
   title = "Transcription Factor Motif Rank Plot"
 )
 ```
+
+
+`vizRankScatter()` returns a ggplot. Supply `filename` to save it at the default 4.5 × 9 inches; override either dimension independently:
+
+```r
+p <- vizRankScatter(up, down, filename = "rank_scatter.png") # 4.5 × 9 inches
+vizRankScatter(up, down, filename = "wider.png", width = 8)
+vizRankScatter(up, down, filename = "custom.png", width = 8, height = 7)
+```
+
+A direct `ggplot2::ggsave()` call still works with independently specified `width` and `height`. Dense gene lists may overlap in a narrow export; increase `width` when needed.
 
 ## Expected HOMER Directory Structure
 

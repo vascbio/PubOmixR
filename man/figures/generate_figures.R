@@ -64,9 +64,8 @@ down_df <- read.csv("inst/extdata/down_motifs.csv")
 p_rank <- vizRankScatter(
   up_df = up_df,
   down_df = down_df,
-  top_n_labels = 10,
-  title = "Rank Scatter Plot"
+  title = "Rank Scatter Plot",
+  filename = "man/figures/vizRankScatter.png"
 )
-ggsave("man/figures/vizRankScatter.png", plot = p_rank, width = 7.5, height = 6.5, dpi = 200)
 
 cat("All man/figures generated successfully!\n")

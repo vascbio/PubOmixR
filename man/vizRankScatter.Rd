@@ -13,21 +13,24 @@ vizRankScatter(
   features_to_label = NULL,
   ymax_up = NULL,
   ymax_down = NULL,
-  top_n_labels = 10,
+  top_n_labels_up = 10,
+  top_n_labels_down = 10,
   col_up = "#E41A1C",
   col_down = "#1F78B4",
   col_ns = "grey70",
-  point_size = 2,
+  point_size = 1,
   point_alpha = 0.7,
   label_size = 3.5,
-  label_arrows = TRUE,
-  segment_width = 0.25,
+  rank_number_every = 5L,
   shade_alpha = 0.06,
   border_width = 0.2,
   full_border = TRUE,
   title = "Rank Scatter Plot",
   xlab = "Rank",
-  ylab = expression(-log[10] ~ italic(FDR))
+  ylab = expression(-log[10] ~ italic(FDR)),
+  filename = NULL,
+  width = 4.5,
+  height = 9
 )
 }
 \arguments{
@@ -47,7 +50,8 @@ plot. Default is \code{"motif.name"}.}
 coloring. Default is \code{0.05}.}
 
 \item{features_to_label}{Character vector. Specific genes or motifs to
-label. If provided, overrides \code{top_n_labels}. Default is \code{NULL}.}
+label. If provided, overrides \code{top_n_labels_up} and
+\code{top_n_labels_down}. Default is \code{NULL}.}
 
 \item{ymax_up}{Numeric. Maximum y-axis limit for up-regulated features.
 Default is \code{NULL} (automatic).}
@@ -55,8 +59,11 @@ Default is \code{NULL} (automatic).}
 \item{ymax_down}{Numeric. Maximum y-axis limit for down-regulated features.
 Default is \code{NULL} (automatic).}
 
-\item{top_n_labels}{Integer. Number of most significant features to
-label in each direction (up and down). Default is \code{10}.}
+\item{top_n_labels_up}{Integer. Number of most significant up-regulated
+features to label. Default is \code{10}; \code{0} disables up labels.}
+
+\item{top_n_labels_down}{Integer. Number of most significant down-regulated
+features to label. Default is \code{10}; \code{0} disables down labels.}
 
 \item{col_up}{Character. Color for significant up-regulated points.
 Default is \code{"#E41A1C"} (red).}
@@ -67,8 +74,9 @@ Default is \code{"#1F78B4"} (blue).}
 \item{col_ns}{Character. Color for non-significant points.
 Default is \code{"grey70"}.}
 
-\item{point_size}{Numeric. Size of the scatter points.
-Default is \code{2}.}
+\item{point_size}{Numeric. Base scatter point size. The smallest and
+largest dots are 0.5 and 4 times this size, mapped by
+\code{-log10(p.adjust)}. Default is \code{1}.}
 
 \item{point_alpha}{Numeric. Transparency of the points (0--1).
 Default is \code{0.7}.}
@@ -76,11 +84,8 @@ Default is \code{0.7}.}
 \item{label_size}{Numeric. Font size for feature labels.
 Default is \code{3.5}.}
 
-\item{label_arrows}{Logical. Whether to draw line segments connecting
-labels to their points. Default is \code{TRUE}.}
-
-\item{segment_width}{Numeric. Line width for connecting segments between
-labels and points. Default is \code{0.25}.}
+\item{rank_number_every}{Positive integer. Show rank 1 on each side
+and every Nth selected dot (ranks N, 2N, etc.) in each direction. Default is \code{5}.}
 
 \item{shade_alpha}{Numeric. Alpha transparency for the significance
 region shading (0 = invisible, 1 = opaque). Default is \code{0.06}.}
@@ -100,6 +105,13 @@ Default is \code{"Rank"}.}
 
 \item{ylab}{Expression or character. Y-axis label.
 Default uses \code{expression(-log[10]~italic(FDR))}.}
+
+\item{filename}{Optional file path for saving the figure. When \code{NULL}
+(default), the plot is only drawn and returned.}
+
+\item{width, height}{Figure width and height in inches when \code{filename}
+is supplied. Defaults are \code{4.5} and \code{9}, respectively.
+Either dimension may be changed independently.}
 }
 \value{
 A \code{ggplot} object (invisibly). The plot is drawn as a
@@ -116,14 +128,19 @@ down). This produces a characteristic curve where the most significant
 features appear at the top-right / bottom-left with high
 \code{|-log10(p.adjust)|} and curve inward toward the center.
 Only features passing the significance cutoff
-are colored; non-significant features are shown in grey.
+are colored; non-significant features are shown in grey. Scatter dot size
+scales with \code{-log10(p.adjust)} so rank 1 is largest within each direction. Selected features
+are indexed by numbered dots beside their names in the opposing blank
+quadrants. Rank 1 on each side and sparse selected ranks appear next to
+their scatter dots, outside the nearby point cloud, connected by thin lines. Lists longer than twelve
+rows split into two columns with uniform line spacing.
 }
 \examples{
 \dontrun{
 up <- read.csv("path/to/up_motifs.csv")
 down <- read.csv("path/to/down_motifs.csv")
 vizRankScatter(up, down)
-vizRankScatter(up, down, top_n_labels = 5, col_up = "firebrick")
+vizRankScatter(up, down, top_n_labels_up = 5, top_n_labels_down = 3)
 }
 
 }
