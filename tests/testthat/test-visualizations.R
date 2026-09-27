@@ -253,3 +253,257 @@ test_that("vizRankScatter centers counts at opposing quadrant edges without Up/D
   expect_equal(down_count$fontface, "plain")
   expect_false(grepl("Down", down_count$label))
 })
+
+test_that("vizEnrichment supports separate showCategory and customizable titles for ORA dot plots", {
+  skip_if_not_installed("patchwork")
+
+  dummy_ora <- list(
+    up = data.frame(
+      term_name = paste("Up Term", seq_len(20)),
+      p.adjust = 10^-(seq(10, 1, length.out = 20)),
+      GeneRatio = paste0(seq_len(20), "/100"),
+      Count = seq_len(20),
+      stringsAsFactors = FALSE
+    ),
+    down = data.frame(
+      term_name = paste("Down Term", seq_len(20)),
+      p.adjust = 10^-(seq(8, 1, length.out = 20)),
+      GeneRatio = paste0(seq_len(20), "/100"),
+      Count = seq_len(20),
+      stringsAsFactors = FALSE
+    )
+  )
+
+  get_panels <- function(p) {
+    p_down <- p
+    meta <- attr(p, "meta")
+    p_up <- NULL
+    if (!is.null(meta$patches)) {
+      cand <- meta$patches
+      while (is.list(cand) && !inherits(cand, "ggplot") && length(cand) > 0) {
+        if ("plots" %in% names(cand)) {
+          cand <- cand$plots[[1]]
+        } else if ("patches" %in% names(cand)) {
+          cand <- cand$patches
+        } else {
+          cand <- cand[[1]]
+        }
+      }
+      p_up <- cand
+    }
+    list(up = p_up, down = p_down)
+  }
+
+  # Default titles are "Up" and "Down", default categories are 10 each
+  p_def <- vizEnrichment(dummy_ora, type = "dot")
+  expect_s3_class(p_def, "patchwork")
+  pan_def <- get_panels(p_def)
+  expect_identical(pan_def$up@labels[["title"]], "Up")
+  expect_identical(pan_def$down@labels[["title"]], "Down")
+  expect_equal(nrow(pan_def$up@data), 10)
+  expect_equal(nrow(pan_def$down@data), 10)
+
+  # Separate showCategory as vector
+  p_sep <- vizEnrichment(dummy_ora, type = "dot", showCategory = c(15, 5))
+  pan_sep <- get_panels(p_sep)
+  expect_equal(nrow(pan_sep$up@data), 15)
+  expect_equal(nrow(pan_sep$down@data), 5)
+
+  # Named showCategory vector
+  p_named <- vizEnrichment(dummy_ora, type = "dot", showCategory = c(down = 6, up = 12))
+  pan_named <- get_panels(p_named)
+  expect_equal(nrow(pan_named$up@data), 12)
+  expect_equal(nrow(pan_named$down@data), 6)
+
+  # Separate showCategory arguments
+  p_args <- vizEnrichment(dummy_ora, type = "dot", showCategory_up = 8, showCategory_down = 4)
+  pan_args <- get_panels(p_args)
+  expect_equal(nrow(pan_args$up@data), 8)
+  expect_equal(nrow(pan_args$down@data), 4)
+
+  # Customizable Up and Down plot titles via title_up / title_down
+  p_cust <- vizEnrichment(dummy_ora, type = "dot", title_up = "Activated", title_down = "Repressed")
+  pan_cust <- get_panels(p_cust)
+  expect_identical(pan_cust$up@labels[["title"]], "Activated")
+  expect_identical(pan_cust$down@labels[["title"]], "Repressed")
+
+  # Customizable titles via title vector
+  p_vec <- vizEnrichment(dummy_ora, type = "dot", title = c("Tumor Up", "Tumor Down"))
+  pan_vec <- get_panels(p_vec)
+  expect_identical(pan_vec$up@labels[["title"]], "Tumor Up")
+  expect_identical(pan_vec$down@labels[["title"]], "Tumor Down")
+})
+
+test_that("vizEnrichment supports separate showCategory for each direction in bar plots", {
+  dummy_ora <- list(
+    up = data.frame(
+      term_name = paste("Up Term", seq_len(20)),
+      p.adjust = 10^-(seq(10, 1, length.out = 20)),
+      GeneRatio = paste0(seq_len(20), "/100"),
+      Count = seq_len(20),
+      stringsAsFactors = FALSE
+    ),
+    down = data.frame(
+      term_name = paste("Down Term", seq_len(20)),
+      p.adjust = 10^-(seq(8, 1, length.out = 20)),
+      GeneRatio = paste0(seq_len(20), "/100"),
+      Count = seq_len(20),
+      stringsAsFactors = FALSE
+    )
+  )
+
+  # 1. ORA bar plot default: 10 up + 10 down = 20 terms
+  p_ora_def <- vizEnrichment(dummy_ora, type = "bar")
+  expect_s3_class(p_ora_def, "ggplot")
+  expect_equal(sum(p_ora_def$data$direction == "Up"), 10)
+  expect_equal(sum(p_ora_def$data$direction == "Down"), 10)
+
+  # 2. ORA bar plot with vector showCategory
+  p_ora_sep <- vizEnrichment(dummy_ora, type = "bar", showCategory = c(12, 6))
+  expect_equal(sum(p_ora_sep$data$direction == "Up"), 12)
+  expect_equal(sum(p_ora_sep$data$direction == "Down"), 6)
+
+  # 3. ORA bar plot with named showCategory / showCategory_up / showCategory_down
+  p_ora_args <- vizEnrichment(dummy_ora, type = "bar", showCategory_up = 8, showCategory_down = 4)
+  expect_equal(sum(p_ora_args$data$direction == "Up"), 8)
+  expect_equal(sum(p_ora_args$data$direction == "Down"), 4)
+
+  # 4. GSEA bar plot
+  dummy_gsea <- list(
+    result = data.frame(
+      term_name = c(paste("Pos Term", seq_len(20)), paste("Neg Term", seq_len(20))),
+      NES = c(seq(3, 1, length.out = 20), seq(-1, -3, length.out = 20)),
+      padj = 10^-(seq(8, 1.5, length.out = 40)),
+      pval = 10^-(seq(9, 2, length.out = 40)),
+      source = "GO:BP",
+      stringsAsFactors = FALSE
+    ),
+    ranks = data.frame(
+      symbol = paste0("G", 1:10),
+      rank = 10:1,
+      log2FoldChange = seq(3, -3, length.out = 10),
+      stringsAsFactors = FALSE
+    )
+  )
+
+  # Default: 10 positive + 10 negative = 20 terms
+  p_gsea_def <- vizEnrichment(dummy_gsea, type = "bar")
+  expect_s3_class(p_gsea_def, "ggplot")
+  expect_equal(sum(p_gsea_def$data$NES > 0), 10)
+  expect_equal(sum(p_gsea_def$data$NES < 0), 10)
+
+  # Vector showCategory for GSEA bar: 15 positive, 5 negative
+  p_gsea_sep <- vizEnrichment(dummy_gsea, type = "bar", showCategory = c(15, 5))
+  expect_equal(sum(p_gsea_sep$data$NES > 0), 15)
+  expect_equal(sum(p_gsea_sep$data$NES < 0), 5)
+
+  # Named showCategory with pos / neg for GSEA bar
+  p_gsea_named <- vizEnrichment(dummy_gsea, type = "bar", showCategory = c(neg = 4, pos = 7))
+  expect_equal(sum(p_gsea_named$data$NES > 0), 7)
+  expect_equal(sum(p_gsea_named$data$NES < 0), 4)
+
+  # Separate showCategory_up and showCategory_down
+  p_gsea_args <- vizEnrichment(dummy_gsea, type = "bar", showCategory_up = 9, showCategory_down = 3)
+  expect_equal(sum(p_gsea_args$data$NES > 0), 9)
+  expect_equal(sum(p_gsea_args$data$NES < 0), 3)
+})
+
+test_that("vizEnrichment supports separate showCategory for each direction in ridge plots", {
+  skip_if_not_installed("ggridges")
+
+  dummy_gsea <- list(
+    result = data.frame(
+      term_name = c(paste("Pos Term", seq_len(20)), paste("Neg Term", seq_len(20))),
+      NES = c(seq(3, 1, length.out = 20), seq(-1, -3, length.out = 20)),
+      padj = 10^-(seq(8, 1.5, length.out = 40)),
+      pval = 10^-(seq(9, 2, length.out = 40)),
+      source = "GO:BP",
+      stringsAsFactors = FALSE
+    ),
+    ranks = data.frame(
+      symbol = paste0("G", 1:50),
+      rank = 50:1,
+      log2FoldChange = seq(3, -3, length.out = 50),
+      stringsAsFactors = FALSE
+    )
+  )
+  dummy_gsea$result$leadingEdge <- lapply(seq_len(40), function(i) paste0("G", ((i - 1) %% 50) + 1))
+
+  # 1. Default: 10 positive + 10 negative = 20 terms
+  p_def <- vizEnrichment(dummy_gsea, type = "ridge")
+  expect_s3_class(p_def, "ggplot")
+  sub_def <- unique(p_def$data[, c("term_name", "NES")])
+  expect_equal(sum(sub_def$NES > 0), 10)
+  expect_equal(sum(sub_def$NES < 0), 10)
+
+  # 2. Vector showCategory: 15 positive, 5 negative
+  p_sep <- vizEnrichment(dummy_gsea, type = "ridge", showCategory = c(15, 5))
+  sub_sep <- unique(p_sep$data[, c("term_name", "NES")])
+  expect_equal(sum(sub_sep$NES > 0), 15)
+  expect_equal(sum(sub_sep$NES < 0), 5)
+
+  # 3. Named showCategory with pos / neg
+  p_named <- vizEnrichment(dummy_gsea, type = "ridge", showCategory = c(neg = 4, pos = 7))
+  sub_named <- unique(p_named$data[, c("term_name", "NES")])
+  expect_equal(sum(sub_named$NES > 0), 7)
+  expect_equal(sum(sub_named$NES < 0), 4)
+
+  # 4. Separate showCategory_up and showCategory_down
+  p_args <- vizEnrichment(dummy_gsea, type = "ridge", showCategory_up = 12, showCategory_down = 3)
+  sub_args <- unique(p_args$data[, c("term_name", "NES")])
+  expect_equal(sum(sub_args$NES > 0), 12)
+  expect_equal(sum(sub_args$NES < 0), 3)
+})
+
+test_that("vizEnrichment supports separate top_n_labels for each direction in volcano plots", {
+  skip_if_not_installed("ggrepel")
+
+  dummy_gsea <- list(
+    result = data.frame(
+      term_name = c(paste("Pos Term", seq_len(20)), paste("Neg Term", seq_len(20))),
+      NES = c(seq(3, 1, length.out = 20), seq(-1, -3, length.out = 20)),
+      padj = 10^-(seq(8, 1.5, length.out = 40)),
+      pval = 10^-(seq(9, 2, length.out = 40)),
+      size = rep(10, 40),
+      source = "GO:BP",
+      stringsAsFactors = FALSE
+    ),
+    ranks = data.frame(
+      symbol = paste0("G", 1:10),
+      rank = 10:1,
+      log2FoldChange = seq(3, -3, length.out = 10),
+      stringsAsFactors = FALSE
+    )
+  )
+
+  # 1. Default: 10 positive + 10 negative = 20 labeled terms
+  p_def <- vizEnrichment(dummy_gsea, type = "volcano")
+  expect_s3_class(p_def, "ggplot")
+  labeled_def <- p_def$data[!is.na(p_def$data$label), ]
+  expect_equal(sum(labeled_def$NES > 0), 10)
+  expect_equal(sum(labeled_def$NES < 0), 10)
+
+  # 2. Vector: 15 positive, 5 negative
+  p_sep <- vizEnrichment(dummy_gsea, type = "volcano", top_n_labels = c(15, 5))
+  labeled_sep <- p_sep$data[!is.na(p_sep$data$label), ]
+  expect_equal(sum(labeled_sep$NES > 0), 15)
+  expect_equal(sum(labeled_sep$NES < 0), 5)
+
+  # 3. Named vector: pos = 8, neg = 3
+  p_named <- vizEnrichment(dummy_gsea, type = "volcano", top_n_labels = c(neg = 3, pos = 8))
+  labeled_named <- p_named$data[!is.na(p_named$data$label), ]
+  expect_equal(sum(labeled_named$NES > 0), 8)
+  expect_equal(sum(labeled_named$NES < 0), 3)
+
+  # 4. Explicit arguments: up = 6, down = 2
+  p_args <- vizEnrichment(dummy_gsea, type = "volcano", top_n_labels_up = 6, top_n_labels_down = 2)
+  labeled_args <- p_args$data[!is.na(p_args$data$label), ]
+  expect_equal(sum(labeled_args$NES > 0), 6)
+  expect_equal(sum(labeled_args$NES < 0), 2)
+
+  # 5. Zero labels in one direction: pos = 5, neg = 0
+  p_zero <- vizEnrichment(dummy_gsea, type = "volcano", top_n_labels = c(5, 0))
+  labeled_zero <- p_zero$data[!is.na(p_zero$data$label), ]
+  expect_equal(sum(labeled_zero$NES > 0), 5)
+  expect_equal(sum(labeled_zero$NES < 0), 0)
+})

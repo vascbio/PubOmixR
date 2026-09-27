@@ -354,7 +354,7 @@ vizGSEAVolcano <- function(
   if (has_basemean) {
     p_volc <- p_volc +
       ggplot2::scale_size_continuous(
-        name = bquote(log[10]("baseMean")),
+        name = bquote(log[10]("MeanExpression")),
         range = c(0.15, 3)
       ) +
       ggplot2::guides(

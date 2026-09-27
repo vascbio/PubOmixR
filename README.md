@@ -57,7 +57,7 @@ vizHomer(homer_data,
 
 ## Usage: Volcano Plots
 
-The `vizVolcano()` function generates publication-quality volcano plots from DESeq2 results. It features 5-category color mapping, zone background shading, configurable borders, automated top-n gene labeling, and dynamic point sizing based on baseline expression (e.g., `baseMean`).
+The `vizVolcano()` function generates publication-quality volcano plots from DESeq2 results. It features 5-category color mapping, zone background shading, configurable borders, automated top-n gene labeling, and dynamic point sizing based on baseline expression (labeled as `MeanExpression`).
 
 <img src="man/figures/vizVolcano.png" width="500px"/>
 
@@ -126,22 +126,23 @@ vizEnrichment(gsea_res, type = "bar")     # Divergent bar plot
 
 # 3. Run ORA (split into up- and down-regulated automatically)
 ora_res <- runEnrichment(res, method = "gost", geneset = "GO", subcategory = "BP",
-                         DEG_lfc_threshold = 1, DEG_padj_threshold = 0.05)
+                         DEG_lfc_threshold = 1, DEG_padj_threshold = 0.05,
+                         enrichment_p = "padj", enrichment_p_cutoff = 0.05)
 
-# 4. Visualize ORA results
+# 4. Visualize ORA results (default: 10 categories per side, titles "Up" and "Down")
 vizEnrichment(ora_res, type = "dot")      # Side-by-side dot plots
 vizEnrichment(ora_res, type = "bar")      # Mirrored divergent bar plot
 
-# Customization: choose between full box border (default) or classic L-shaped border
-vizEnrichment(gsea_res, type = "volcano", full_border = FALSE)
-```
+# Customization: choose categories and titles per direction, or classic L-shaped border
+vizEnrichment(ora_res, type = "dot", showCategory = c(up = 10, down = 10), title_up = "Up", title_down = "Down")
+vizEnrichment(gsea_res, type = "volcano", top_n_labels = 10, full_border = FALSE)
 
 ## Usage: Advanced GSEA Volcano Plot
 
 The `vizGSEAVolcano()` function provides an advanced, highly customized volcano plot specifically designed for Gene Set Enrichment Analysis (GSEA) results. It features:
 * **Integrated Barcodes**: Preranked list member gene distributions plotted with customizable transparency (`barcode_alpha`).
 * **Multi-Pathway Highlighting & Concentric Rings**: Pathway-specific colors with concentric rings for genes shared across multiple pathways.
-* **Expression-Scaled Point Sizes**: Dynamic point sizing based on baseline expression (`baseMean`) with an integrated bottom legend.
+* **Expression-Scaled Point Sizes**: Dynamic point sizing based on baseline expression (`MeanExpression`) with an integrated bottom legend.
 * **Publication Annotations**: Formatted NES and scientific notation FDR, along with concise counts of significantly up- and down-regulated member genes.
 
 <img src="man/figures/vizGSEAVolcano.png" width="700px"/>
@@ -156,7 +157,7 @@ gsea_res <- runEnrichment(res, method = "fgsea", geneset = "GO", subcategory = "
 # 2. Visualize specific pathways using the advanced GSEA Volcano plot
 vizGSEAVolcano(
   gsea_res, 
-  pathways = c("mitotic cell cycle", "defense response to symbiont"),
+  pathways = c("regulation of chromosome segregation", "defense response to virus"),
   padj_cutoff = 0.05,
   lfc_threshold = 1,
   highlight_alpha = 0.75,
@@ -166,7 +167,7 @@ vizGSEAVolcano(
 
 ## Usage: Quadrant Scatter Plots
 
-The `vizQuadrantScatter()` function compares two differential expression datasets, highlighting genes that are significantly up- or down-regulated in both or specific to one condition. It features intelligent point sorting to prevent occlusion, semi-transparent points, and dynamic point sizing based on baseline expression (e.g., `baseMean`).
+The `vizQuadrantScatter()` function compares two differential expression datasets, highlighting genes that are significantly up- or down-regulated in both or specific to one condition. It features intelligent point sorting to prevent occlusion, semi-transparent points, and dynamic point sizing based on baseline expression (labeled as `MeanExpression`).
 
 <img src="man/figures/vizQuadrantScatter.png" width="500px"/>
 

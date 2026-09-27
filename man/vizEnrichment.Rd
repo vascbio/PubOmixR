@@ -9,14 +9,23 @@ vizEnrichment(
   type = NULL,
   showCategory = 10,
   geneset_label = NULL,
-  top_n_labels = 5,
+  top_n_labels = 10,
   label_terms = NULL,
   pvalue_type = c("padj", "pvalue"),
   label_wrap = 40,
   border_width = 0.2,
   full_border = TRUE,
+  width = 6,
+  height = 4,
   xlim = NULL,
   ylim = NULL,
+  title = NULL,
+  title_up = "Up",
+  title_down = "Down",
+  showCategory_up = NULL,
+  showCategory_down = NULL,
+  top_n_labels_up = NULL,
+  top_n_labels_down = NULL,
   ...
 )
 }
@@ -27,16 +36,22 @@ vizEnrichment(
 (default) or \code{"bar"}. For GSEA: \code{"volcano"} (default),
 \code{"ridge"}, or \code{"bar"}.}
 
-\item{showCategory}{Integer. The number of top significant terms to display
-per direction. Default \code{10}.}
+\item{showCategory}{Integer or numeric vector of length 1 or 2 (or named list/vector).
+The number of top significant terms to display. For plots with two directions
+(ORA dot, ORA bar, GSEA bar, GSEA ridge), can be a single number (applied to
+both directions, default \code{10}) or separate numbers for up- and down-regulated
+(or positive and negative NES) pathways (e.g., \code{c(10, 5)} or \code{c(up = 10, down = 5)}).}
 
 \item{geneset_label}{Character or \code{NULL}. Label for the y-axis of bar
 plots, indicating the gene set database used (e.g. \code{"GO:BP"},
 \code{"KEGG:pathway"}). If \code{NULL} (default), auto-detected from the
 \code{source} column when available.}
 
-\item{top_n_labels}{Integer. Number of top significant terms to label per
-direction in the GSEA volcano plot. Default \code{5}.}
+\item{top_n_labels}{Integer or numeric vector of length 1 or 2 (or named list/vector).
+Number of top significant terms to label per direction in the GSEA volcano
+plot. Can be a single number (applied to both directions, default \code{10})
+or separate numbers for positive and negative NES terms (e.g., \code{c(10, 5)}
+or \code{c(pos = 10, neg = 5)}).}
 
 \item{label_terms}{Character vector or \code{NULL}. Specific term names to
 label in the GSEA volcano plot. If provided, these are labelled in
@@ -54,9 +69,42 @@ labels will be wrapped to multiple lines. Default \code{40}.}
 \item{full_border}{Logical. Whether to draw a complete rectangular box border
 (\code{TRUE}, default) or an open L-shaped axis line (\code{FALSE}).}
 
+\item{width}{Numeric. Width (in inches) of the side-by-side ORA dot plot.
+Stored as an attribute on the returned \code{patchwork} object for use with
+\code{ggsave()}. Default \code{6}. Ignored for other plot types.}
+
+\item{height}{Numeric. Height (in inches) of the side-by-side ORA dot plot.
+Stored as an attribute on the returned \code{patchwork} object for use with
+\code{ggsave()}. Default \code{4}. Ignored for other plot types.}
+
 \item{xlim}{Numeric vector of length 2 or \code{NULL}. Custom x-axis limits.}
 
 \item{ylim}{Numeric vector of length 2 or \code{NULL}. Custom y-axis limits.}
+
+\item{title}{Character or \code{NULL}. Overall plot title, or a character
+vector of length 2 specifying \code{c(title_up, title_down)}. Default \code{NULL}.}
+
+\item{title_up}{Character. Title for the up-regulated dot plot panel.
+Default \code{"Up"}.}
+
+\item{title_down}{Character. Title for the down-regulated dot plot panel.
+Default \code{"Down"}.}
+
+\item{showCategory_up}{Integer or \code{NULL}. Specific number of top
+up-regulated (or positive NES) terms to display. If provided, overrides the up
+value in \code{showCategory}. Default \code{NULL}.}
+
+\item{showCategory_down}{Integer or \code{NULL}. Specific number of top
+down-regulated (or negative NES) terms to display. If provided, overrides the
+down value in \code{showCategory}. Default \code{NULL}.}
+
+\item{top_n_labels_up}{Integer or \code{NULL}. Specific number of top
+positive NES terms to label in the GSEA volcano plot. If provided, overrides
+the positive/up value in \code{top_n_labels}. Default \code{NULL}.}
+
+\item{top_n_labels_down}{Integer or \code{NULL}. Specific number of top
+negative NES terms to label in the GSEA volcano plot. If provided, overrides
+the negative/down value in \code{top_n_labels}. Default \code{NULL}.}
 
 \item{...}{Additional graphical arguments passed to underlying geoms.}
 }

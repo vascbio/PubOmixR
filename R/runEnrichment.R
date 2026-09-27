@@ -75,7 +75,10 @@
 #'   Applied to both ORA and GSEA. Default \code{NULL}.
 #' @param correction_method Character or \code{NULL}. Multiple testing
 #'   correction method. Default \code{NULL} (uses each backend's default).
-#' @param enrichment_padj_cutoff Numeric. Significance threshold for enrichment
+#' @param enrichment_p Character. Which p-value type to use for enrichment
+#'   significance filtering: \code{"padj"} (default) for adjusted p-values, or
+#'   \code{"p"} for original (unadjusted) p-values.
+#' @param enrichment_p_cutoff Numeric. Significance threshold for enrichment
 #'   results. Default \code{0.05}.
 #' @param minGSSize Integer. Minimum gene set size. Default \code{10}.
 #' @param maxGSSize Integer. Maximum gene set size. Default \code{500}.
@@ -134,7 +137,8 @@ runEnrichment <- function(
   DEG_padj_threshold        = 0.05,
   basemean_cutoff    = NULL,
   correction_method  = NULL,
-  enrichment_padj_cutoff       = 0.05,
+  enrichment_p       = c("padj", "p"),
+  enrichment_p_cutoff = 0.05,
   minGSSize          = 10,
   maxGSSize          = 500,
   gmt_file           = NULL,
@@ -150,7 +154,29 @@ runEnrichment <- function(
   if (is.null(gmt_file)) {
     geneset <- match.arg(geneset, choices = valid_genesets)
   }
+  if (is.character(enrichment_p)) {
+    enrichment_p_val <- tolower(enrichment_p[1])
+  } else {
+    stop("'enrichment_p' must be either 'padj' or 'p'.")
+  }
+  if (enrichment_p_val %in% c("padj", "p.adj", "p_adj", "padjust", "p.adjust", "fdr", "adjusted")) {
+    enrichment_p <- "padj"
+  } else if (enrichment_p_val %in% c("p", "pval", "pvalue", "p-value", "raw")) {
+    enrichment_p <- "p"
+  } else {
+    stop("'enrichment_p' must be either 'padj' or 'p'.")
+  }
 
+  dots <- list(...)
+  if ("enrichment_padj_cutoff" %in% names(dots) && missing(enrichment_p_cutoff)) {
+    enrichment_p_cutoff <- dots$enrichment_padj_cutoff
+    enrichment_p <- "padj"
+  }
+
+  if (!is.numeric(enrichment_p_cutoff) || length(enrichment_p_cutoff) != 1 ||
+      is.na(enrichment_p_cutoff) || enrichment_p_cutoff < 0 || enrichment_p_cutoff > 1) {
+    stop("'enrichment_p_cutoff' must be a numeric value between 0 and 1.")
+  }
   if (!is.data.frame(res)) {
     stop("'res' must be a data.frame or tibble of differential expression ",
          "results.")
@@ -183,7 +209,8 @@ runEnrichment <- function(
           DEG_lfc_threshold = DEG_lfc_threshold, DEG_padj_threshold = DEG_padj_threshold,
           basemean_cutoff = basemean_cutoff,
           correction_method = correction_method,
-          enrichment_padj_cutoff = enrichment_padj_cutoff, minGSSize = minGSSize,
+          enrichment_p = enrichment_p,
+          enrichment_p_cutoff = enrichment_p_cutoff, minGSSize = minGSSize,
           maxGSSize = maxGSSize, gmt_file = gmt_file, ...
         ),
         error = function(e) {
@@ -279,7 +306,8 @@ runEnrichment <- function(
       subcategory = subcategory, split_by_direction = split_by_direction,
       lfc_col = lfc_col, padj_col = padj_col, gene_col = gene_col,
       DEG_lfc_threshold = DEG_lfc_threshold, DEG_padj_threshold = DEG_padj_threshold,
-      correction_method = correction_method, enrichment_padj_cutoff = enrichment_padj_cutoff,
+      correction_method = correction_method,
+      enrichment_p = enrichment_p, enrichment_p_cutoff = enrichment_p_cutoff,
       gmt_file = gmt_file, ...
     )
   } else if (method == "clusterprofiler") {
@@ -289,7 +317,8 @@ runEnrichment <- function(
       simplify_go = simplify, simplify_cutoff = simplify_cutoff,
       lfc_col = lfc_col, padj_col = padj_col, gene_col = gene_col,
       DEG_lfc_threshold = DEG_lfc_threshold, DEG_padj_threshold = DEG_padj_threshold,
-      correction_method = correction_method, enrichment_padj_cutoff = enrichment_padj_cutoff,
+      correction_method = correction_method,
+      enrichment_p = enrichment_p, enrichment_p_cutoff = enrichment_p_cutoff,
       minGSSize = minGSSize, maxGSSize = maxGSSize,
       gmt_file = gmt_file, ...
     )
@@ -298,7 +327,8 @@ runEnrichment <- function(
       res = res, species = species, geneset = geneset,
       subcategory = subcategory, lfc_col = lfc_col,
       padj_col = padj_col, pvalue_col = pvalue_col, gene_col = gene_col,
-      correction_method = correction_method, enrichment_padj_cutoff = enrichment_padj_cutoff,
+      correction_method = correction_method,
+      enrichment_p = enrichment_p, enrichment_p_cutoff = enrichment_p_cutoff,
       minGSSize = minGSSize, maxGSSize = maxGSSize,
       simplify_go = simplify, simplify_cutoff = simplify_cutoff,
       gmt_file = gmt_file, ...
@@ -357,11 +387,15 @@ runEnrichment <- function(
 
 .run_ora <- function(res, species, geneset, subcategory, split_by_direction,
                      lfc_col, padj_col, gene_col, DEG_lfc_threshold, DEG_padj_threshold,
-                     correction_method, enrichment_padj_cutoff, gmt_file, ...) {
+                     correction_method, enrichment_p, enrichment_p_cutoff, gmt_file, ...) {
 
   if (!requireNamespace("gprofiler2", quietly = TRUE)) {
     stop("Package 'gprofiler2' is required for gost ORA. ",
          "Install it with: install.packages('gprofiler2')")
+  }
+  if (enrichment_p == "p") {
+    warning("gost (gprofiler2) only supports adjusted p-values. ",
+            "Using 'enrichment_p_cutoff' on the corrected p-value.")
   }
 
   # ── Filter significant genes ─────────────────────────────────────────────
@@ -399,9 +433,15 @@ runEnrichment <- function(
   }
 
   # ── Build gost arguments ────────────────────────────────────────────────
-  gost_args <- list(
-    organism = organism, sources = gp_source,
-    user_threshold = enrichment_padj_cutoff, significant = TRUE, ...
+  extra_args <- list(...)
+  extra_args$enrichment_padj_cutoff <- NULL
+  gost_args <- c(
+    list(
+      organism = organism, sources = gp_source,
+      user_threshold = enrichment_p_cutoff,
+      significant = if (enrichment_p_cutoff >= 1) FALSE else TRUE
+    ),
+    extra_args
   )
   if (!is.null(correction_method)) {
     gost_args$correction_method <- correction_method
@@ -474,7 +514,7 @@ runEnrichment <- function(
   res, species, geneset, subcategory, split_by_direction,
   simplify_go, simplify_cutoff,
   lfc_col, padj_col, gene_col, DEG_lfc_threshold, DEG_padj_threshold,
-  correction_method, enrichment_padj_cutoff, minGSSize, maxGSSize,
+  correction_method, enrichment_p, enrichment_p_cutoff, minGSSize, maxGSSize,
   gmt_file, ...
 ) {
 
@@ -495,24 +535,33 @@ runEnrichment <- function(
   padj_method <- if (!is.null(correction_method)) correction_method else "BH"
 
   # ── Define the single-run enrichment function ───────────────────────────
+  extra_args <- list(...)
+  extra_args$enrichment_padj_cutoff <- NULL
   backend <- .cp_backend(geneset, gmt_file)
   run_single <- function(gene_symbols) {
     if (backend == "gmt") {
-      result <- .cp_enrich_gmt(
-        gene_symbols, gmt_file, enrichment_padj_cutoff, padj_method,
-        minGSSize, maxGSSize, ...
-      )
+      result <- do.call(.cp_enrich_gmt, c(
+        list(gene_symbols = gene_symbols, gmt_file = gmt_file,
+             enrichment_p = enrichment_p, enrichment_p_cutoff = enrichment_p_cutoff,
+             padj_method = padj_method, minGSSize = minGSSize, maxGSSize = maxGSSize),
+        extra_args
+      ))
     } else if (backend == "go") {
-      result <- .cp_enrich_go(
-        gene_symbols, species, subcategory, enrichment_padj_cutoff,
-        padj_method, minGSSize, maxGSSize, simplify_go,
-        simplify_cutoff, ...
-      )
+      result <- do.call(.cp_enrich_go, c(
+        list(gene_symbols = gene_symbols, species = species, subcategory = subcategory,
+             enrichment_p = enrichment_p, enrichment_p_cutoff = enrichment_p_cutoff,
+             padj_method = padj_method, minGSSize = minGSSize, maxGSSize = maxGSSize,
+             simplify_go = simplify_go, simplify_cutoff = simplify_cutoff),
+        extra_args
+      ))
     } else {
-      result <- .cp_enrich_geneset(
-        gene_symbols, geneset, subcategory, species,
-        enrichment_padj_cutoff, padj_method, minGSSize, maxGSSize, ...
-      )
+      result <- do.call(.cp_enrich_geneset, c(
+        list(gene_symbols = gene_symbols, geneset = geneset, subcategory = subcategory,
+             species = species, enrichment_p = enrichment_p,
+             enrichment_p_cutoff = enrichment_p_cutoff, padj_method = padj_method,
+             minGSSize = minGSSize, maxGSSize = maxGSSize),
+        extra_args
+      ))
     }
     result
   }
@@ -565,32 +614,50 @@ runEnrichment <- function(
 }
 
 .cp_enrich_go <- function(gene_symbols, species, subcategory,
-                          enrichment_padj_cutoff, padj_method, minGSSize, maxGSSize,
+                          enrichment_p, enrichment_p_cutoff, padj_method, minGSSize, maxGSSize,
                           simplify_go, simplify_cutoff, ...) {
   orgdb <- .get_orgdb(species)
 
-  enrich_result <- clusterProfiler::enrichGO(
-    gene          = gene_symbols,
-    OrgDb         = orgdb,
-    keyType       = "SYMBOL",
-    ont           = subcategory,
-    enrichment_padj_cutoff  = enrichment_padj_cutoff,
-    pAdjustMethod = padj_method,
-    minGSSize     = minGSSize,
-    maxGSSize     = maxGSSize,
-    ...
+  extra_args <- list(...)
+  extra_args$enrichment_padj_cutoff <- NULL
+  go_args <- c(
+    list(
+      gene          = gene_symbols,
+      OrgDb         = orgdb,
+      keyType       = "SYMBOL",
+      ont           = subcategory,
+      pvalueCutoff  = 1,
+      qvalueCutoff  = 1,
+      pAdjustMethod = padj_method,
+      minGSSize     = minGSSize,
+      maxGSSize     = maxGSSize
+    ),
+    extra_args
   )
+  enrich_result <- do.call(clusterProfiler::enrichGO, go_args)
 
   if (is.null(enrich_result) || nrow(as.data.frame(enrich_result)) == 0) {
     message("No significant GO terms found.")
     return(NULL)
   }
 
+  res_df <- as.data.frame(enrich_result)
+  p_col <- if (enrichment_p == "p") "pvalue" else "p.adjust"
+  res_df <- res_df[res_df[[p_col]] < enrichment_p_cutoff, , drop = FALSE]
+
+  if (nrow(res_df) == 0) {
+    message("No significant GO terms found (", p_col, " < ", enrichment_p_cutoff, ").")
+    return(NULL)
+  }
+
+  enrich_result@result <- res_df
+
   if (simplify_go) {
     message("Simplifying redundant GO terms (cutoff = ",
             simplify_cutoff, ")...")
     enrich_result <- clusterProfiler::simplify(
-      enrich_result, cutoff = simplify_cutoff
+      enrich_result, cutoff = simplify_cutoff,
+      by = if (enrichment_p == "p") "pvalue" else "p.adjust"
     )
   }
 
@@ -599,7 +666,7 @@ runEnrichment <- function(
 
 
 .cp_enrich_geneset <- function(gene_symbols, geneset, subcategory, species,
-                               enrichment_padj_cutoff, padj_method, minGSSize,
+                               enrichment_p, enrichment_p_cutoff, padj_method, minGSSize,
                                maxGSSize, ...) {
   if (geneset == "TRANSFAC") {
     gs <- .get_msigdbr_term2gene(species)
@@ -607,21 +674,38 @@ runEnrichment <- function(
     gs <- .get_geneset_term2gene(geneset, subcategory, species)
   }
 
-  enrich_result <- clusterProfiler::enricher(
-    gene          = gene_symbols,
-    TERM2GENE     = gs$term2gene,
-    TERM2NAME     = gs$term2name,
-    enrichment_padj_cutoff  = enrichment_padj_cutoff,
-    pAdjustMethod = padj_method,
-    minGSSize     = minGSSize,
-    maxGSSize     = maxGSSize,
-    ...
+  extra_args <- list(...)
+  extra_args$enrichment_padj_cutoff <- NULL
+  enricher_args <- c(
+    list(
+      gene          = gene_symbols,
+      TERM2GENE     = gs$term2gene,
+      TERM2NAME     = gs$term2name,
+      pvalueCutoff  = 1,
+      qvalueCutoff  = 1,
+      pAdjustMethod = padj_method,
+      minGSSize     = minGSSize,
+      maxGSSize     = maxGSSize
+    ),
+    extra_args
   )
+  enrich_result <- do.call(clusterProfiler::enricher, enricher_args)
 
   if (is.null(enrich_result) || nrow(as.data.frame(enrich_result)) == 0) {
     message("No significant terms found.")
     return(NULL)
   }
+
+  res_df <- as.data.frame(enrich_result)
+  p_col <- if (enrichment_p == "p") "pvalue" else "p.adjust"
+  res_df <- res_df[res_df[[p_col]] < enrichment_p_cutoff, , drop = FALSE]
+
+  if (nrow(res_df) == 0) {
+    message("No significant terms found (", p_col, " < ", enrichment_p_cutoff, ").")
+    return(NULL)
+  }
+
+  enrich_result@result <- res_df
 
   source_label <- geneset
   if (!is.null(subcategory)) {
@@ -631,7 +715,7 @@ runEnrichment <- function(
 }
 
 
-.cp_enrich_gmt <- function(gene_symbols, gmt_file, enrichment_padj_cutoff,
+.cp_enrich_gmt <- function(gene_symbols, gmt_file, enrichment_p, enrichment_p_cutoff,
                            padj_method, minGSSize, maxGSSize, ...) {
   if (!file.exists(gmt_file)) stop("GMT file not found: ", gmt_file)
   message("Reading custom GMT file: ", gmt_file)
@@ -648,20 +732,37 @@ runEnrichment <- function(
     data.frame(term = pw, gene = pathways[[pw]], stringsAsFactors = FALSE)
   }))
 
-  enrich_result <- clusterProfiler::enricher(
-    gene          = gene_symbols,
-    TERM2GENE     = term2gene,
-    enrichment_padj_cutoff  = enrichment_padj_cutoff,
-    pAdjustMethod = padj_method,
-    minGSSize     = minGSSize,
-    maxGSSize     = maxGSSize,
-    ...
+  extra_args <- list(...)
+  extra_args$enrichment_padj_cutoff <- NULL
+  enricher_args <- c(
+    list(
+      gene          = gene_symbols,
+      TERM2GENE     = term2gene,
+      pvalueCutoff  = 1,
+      qvalueCutoff  = 1,
+      pAdjustMethod = padj_method,
+      minGSSize     = minGSSize,
+      maxGSSize     = maxGSSize
+    ),
+    extra_args
   )
+  enrich_result <- do.call(clusterProfiler::enricher, enricher_args)
 
   if (is.null(enrich_result) || nrow(as.data.frame(enrich_result)) == 0) {
     message("No significant terms found.")
     return(NULL)
   }
+
+  res_df <- as.data.frame(enrich_result)
+  p_col <- if (enrichment_p == "p") "pvalue" else "p.adjust"
+  res_df <- res_df[res_df[[p_col]] < enrichment_p_cutoff, , drop = FALSE]
+
+  if (nrow(res_df) == 0) {
+    message("No significant terms found (", p_col, " < ", enrichment_p_cutoff, ").")
+    return(NULL)
+  }
+
+  enrich_result@result <- res_df
 
   .format_cp_result(enrich_result, "custom")
 }
@@ -687,7 +788,7 @@ runEnrichment <- function(
 
 .run_gsea <- function(res, species, geneset, subcategory,
                       lfc_col, padj_col, pvalue_col, gene_col,
-                      correction_method, enrichment_padj_cutoff,
+                      correction_method, enrichment_p, enrichment_p_cutoff,
                       minGSSize, maxGSSize, simplify_go, simplify_cutoff,
                       gmt_file, ...) {
 
@@ -748,13 +849,18 @@ runEnrichment <- function(
 
   # ── Run fgsea ──────────────────────────────────────────────────────────
   message("Running fgsea...")
-  fgsea_result <- fgsea::fgsea(
-    pathways = pathways,
-    stats    = ranks,
-    minSize  = minGSSize,
-    maxSize  = maxGSSize,
-    ...
+  extra_args <- list(...)
+  extra_args$enrichment_padj_cutoff <- NULL
+  fgsea_args <- c(
+    list(
+      pathways = pathways,
+      stats    = ranks,
+      minSize  = minGSSize,
+      maxSize  = maxGSSize
+    ),
+    extra_args
   )
+  fgsea_result <- do.call(fgsea::fgsea, fgsea_args)
   fgsea_result <- tibble::as_tibble(fgsea_result)
 
   # ── Apply correction method if specified ────────────────────────────────
@@ -765,11 +871,11 @@ runEnrichment <- function(
 
   # ── Filter by significance ─────────────────────────────────────────────
   n_total <- nrow(fgsea_result)
-  fgsea_result <- fgsea_result[fgsea_result$padj < enrichment_padj_cutoff, ,
+  p_col <- if (enrichment_p == "p") "pval" else "padj"
+  fgsea_result <- fgsea_result[fgsea_result[[p_col]] < enrichment_p_cutoff, ,
                                drop = FALSE]
   message("fgsea: ", nrow(fgsea_result), " / ", n_total,
-          " gene sets significant (padj < ", enrichment_padj_cutoff, ").")
-
+          " gene sets significant (", p_col, " < ", enrichment_p_cutoff, ").")
   # ── Simplify GO Terms (if requested) ──────────────────────────────────
   if (geneset == "GO" && simplify_go && is.null(gmt_file)) {
     if (!requireNamespace("clusterProfiler", quietly = TRUE)) {
@@ -800,7 +906,8 @@ runEnrichment <- function(
                           keytype = "SYMBOL",
                           readable = FALSE)
                           
-      sim_res <- clusterProfiler::simplify(gsea_res_obj, cutoff = simplify_cutoff, by = "p.adjust", select_fun = min)
+      sim_col <- if (enrichment_p == "p") "pvalue" else "p.adjust"
+      sim_res <- clusterProfiler::simplify(gsea_res_obj, cutoff = simplify_cutoff, by = sim_col, select_fun = min)
       
       kept_ids <- sim_res@result$ID
       fgsea_result <- fgsea_result[fgsea_cp$ID %in% kept_ids, , drop = FALSE]

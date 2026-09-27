@@ -377,7 +377,7 @@ vizVolcano <- function(
     ggplot2::scale_color_manual(values = color_map, guide = "none") +
     (if (has_basemean) {
       ggplot2::scale_size_continuous(
-        name = bquote(log[10]("baseMean")),
+        name = bquote(log[10]("MeanExpression")),
         range = c(0.15, 3)
       )
     } else {

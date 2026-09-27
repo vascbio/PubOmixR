@@ -39,14 +39,20 @@
 #' @param type Character. The type of plot to generate. For ORA: \code{"dot"}
 #'   (default) or \code{"bar"}. For GSEA: \code{"volcano"} (default),
 #'   \code{"ridge"}, or \code{"bar"}.
-#' @param showCategory Integer. The number of top significant terms to display
-#'   per direction. Default \code{10}.
+#' @param showCategory Integer or numeric vector of length 1 or 2 (or named list/vector).
+#'   The number of top significant terms to display. For plots with two directions
+#'   (ORA dot, ORA bar, GSEA bar, GSEA ridge), can be a single number (applied to
+#'   both directions, default \code{10}) or separate numbers for up- and down-regulated
+#'   (or positive and negative NES) pathways (e.g., \code{c(10, 5)} or \code{c(up = 10, down = 5)}).
 #' @param geneset_label Character or \code{NULL}. Label for the y-axis of bar
 #'   plots, indicating the gene set database used (e.g. \code{"GO:BP"},
 #'   \code{"KEGG:pathway"}). If \code{NULL} (default), auto-detected from the
 #'   \code{source} column when available.
-#' @param top_n_labels Integer. Number of top significant terms to label per
-#'   direction in the GSEA volcano plot. Default \code{5}.
+#' @param top_n_labels Integer or numeric vector of length 1 or 2 (or named list/vector).
+#'   Number of top significant terms to label per direction in the GSEA volcano
+#'   plot. Can be a single number (applied to both directions, default \code{10})
+#'   or separate numbers for positive and negative NES terms (e.g., \code{c(10, 5)}
+#'   or \code{c(pos = 10, neg = 5)}).
 #' @param label_terms Character vector or \code{NULL}. Specific term names to
 #'   label in the GSEA volcano plot. If provided, these are labelled in
 #'   addition to the top N terms. Default \code{NULL}.
@@ -58,10 +64,33 @@
 #' @param border_width Numeric. Line width for axes and panel borders. Default \code{0.2}.
 #' @param full_border Logical. Whether to draw a complete rectangular box border
 #'   (\code{TRUE}, default) or an open L-shaped axis line (\code{FALSE}).
+#' @param width Numeric. Width (in inches) of the side-by-side ORA dot plot.
+#'   Stored as an attribute on the returned \code{patchwork} object for use with
+#'   \code{ggsave()}. Default \code{6}. Ignored for other plot types.
+#' @param height Numeric. Height (in inches) of the side-by-side ORA dot plot.
+#'   Stored as an attribute on the returned \code{patchwork} object for use with
+#'   \code{ggsave()}. Default \code{4}. Ignored for other plot types.
 #' @param xlim Numeric vector of length 2 or \code{NULL}. Custom x-axis limits.
 #' @param ylim Numeric vector of length 2 or \code{NULL}. Custom y-axis limits.
+#' @param title Character or \code{NULL}. Overall plot title, or a character
+#'   vector of length 2 specifying \code{c(title_up, title_down)}. Default \code{NULL}.
+#' @param title_up Character. Title for the up-regulated dot plot panel.
+#'   Default \code{"Up"}.
+#' @param title_down Character. Title for the down-regulated dot plot panel.
+#'   Default \code{"Down"}.
+#' @param showCategory_up Integer or \code{NULL}. Specific number of top
+#'   up-regulated (or positive NES) terms to display. If provided, overrides the up
+#'   value in \code{showCategory}. Default \code{NULL}.
+#' @param showCategory_down Integer or \code{NULL}. Specific number of top
+#'   down-regulated (or negative NES) terms to display. If provided, overrides the
+#'   down value in \code{showCategory}. Default \code{NULL}.
+#' @param top_n_labels_up Integer or \code{NULL}. Specific number of top
+#'   positive NES terms to label in the GSEA volcano plot. If provided, overrides
+#'   the positive/up value in \code{top_n_labels}. Default \code{NULL}.
+#' @param top_n_labels_down Integer or \code{NULL}. Specific number of top
+#'   negative NES terms to label in the GSEA volcano plot. If provided, overrides
+#'   the negative/down value in \code{top_n_labels}. Default \code{NULL}.
 #' @param ... Additional graphical arguments passed to underlying geoms.
-#'
 #' @return A \code{ggplot} object (or a \code{patchwork} object for ORA dot
 #'   plots).
 #'
@@ -85,14 +114,23 @@ vizEnrichment <- function(
   type = NULL,
   showCategory = 10,
   geneset_label = NULL,
-  top_n_labels = 5,
+  top_n_labels = 10,
   label_terms = NULL,
   pvalue_type = c("padj", "pvalue"),
   label_wrap = 40,
   border_width = 0.2,
   full_border = TRUE,
+  width = 6,
+  height = 4,
   xlim = NULL,
   ylim = NULL,
+  title = NULL,
+  title_up = "Up",
+  title_down = "Down",
+  showCategory_up = NULL,
+  showCategory_down = NULL,
+  top_n_labels_up = NULL,
+  top_n_labels_down = NULL,
   ...
 ) {
   pvalue_type <- match.arg(pvalue_type)
@@ -123,6 +161,8 @@ vizEnrichment <- function(
       return(.viz_gsea_volcano(
         res$result,
         top_n_labels = top_n_labels,
+        top_n_labels_up = top_n_labels_up,
+        top_n_labels_down = top_n_labels_down,
         label_terms = label_terms,
         pvalue_type = pvalue_type,
         label_wrap = label_wrap,
@@ -130,6 +170,7 @@ vizEnrichment <- function(
         full_border = full_border,
         xlim = xlim,
         ylim = ylim,
+        title = title,
         ...
       ))
     } else if (type == "ridge") {
@@ -137,18 +178,23 @@ vizEnrichment <- function(
         res$result,
         res$ranks,
         showCategory,
+        showCategory_up = showCategory_up,
+        showCategory_down = showCategory_down,
         pvalue_type = pvalue_type,
         label_wrap = label_wrap,
         border_width = border_width,
         full_border = full_border,
         xlim = xlim,
         ylim = ylim,
+        title = title,
         ...
       ))
     } else if (type == "bar") {
       return(.viz_gsea_bar(
         res$result,
         showCategory,
+        showCategory_up = showCategory_up,
+        showCategory_down = showCategory_down,
         geneset_label = geneset_label,
         pvalue_type = pvalue_type,
         label_wrap = label_wrap,
@@ -156,6 +202,7 @@ vizEnrichment <- function(
         full_border = full_border,
         xlim = xlim,
         ylim = ylim,
+        title = title,
         ...
       ))
     }
@@ -195,6 +242,8 @@ vizEnrichment <- function(
         up_data,
         dn_data,
         showCategory,
+        showCategory_up = showCategory_up,
+        showCategory_down = showCategory_down,
         geneset_label = geneset_label,
         pvalue_type = pvalue_type,
         label_wrap = label_wrap,
@@ -202,6 +251,7 @@ vizEnrichment <- function(
         full_border = full_border,
         xlim = xlim,
         ylim = ylim,
+        title = title,
         ...
       ))
     } else if (type == "dot") {
@@ -209,10 +259,17 @@ vizEnrichment <- function(
         up_data,
         dn_data,
         showCategory,
+        title_up = title_up,
+        title_down = title_down,
+        title = title,
+        showCategory_up = showCategory_up,
+        showCategory_down = showCategory_down,
         pvalue_type = pvalue_type,
         label_wrap = label_wrap,
         border_width = border_width,
         full_border = full_border,
+        width = width,
+        height = height,
         xlim = xlim,
         ylim = ylim,
         ...
@@ -272,8 +329,76 @@ vizEnrichment <- function(
   return(std_df)
 }
 
+.parse_show_category <- function(showCategory = 10, showCategory_up = NULL, showCategory_down = NULL) {
+  n_up <- 10
+  n_down <- 10
+
+  if (!is.null(showCategory)) {
+    if (is.list(showCategory)) {
+      if (!is.null(names(showCategory)) && any(nzchar(names(showCategory)))) {
+        nm <- tolower(names(showCategory))
+        up_idx <- which(nm %in% c("up", "pos", "positive"))
+        down_idx <- which(nm %in% c("down", "neg", "negative"))
+        if (length(up_idx) > 0) n_up <- as.integer(showCategory[[up_idx[1]]])
+        if (length(down_idx) > 0) n_down <- as.integer(showCategory[[down_idx[1]]])
+        if (length(up_idx) == 0 && length(down_idx) == 0) {
+          if (length(showCategory) >= 2) {
+            n_up <- as.integer(showCategory[[1]])
+            n_down <- as.integer(showCategory[[2]])
+          } else if (length(showCategory) == 1) {
+            n_up <- as.integer(showCategory[[1]])
+            n_down <- as.integer(showCategory[[1]])
+          }
+        }
+      } else if (length(showCategory) >= 2) {
+        n_up <- as.integer(showCategory[[1]])
+        n_down <- as.integer(showCategory[[2]])
+      } else if (length(showCategory) == 1) {
+        n_up <- as.integer(showCategory[[1]])
+        n_down <- as.integer(showCategory[[1]])
+      }
+    } else if (is.numeric(showCategory)) {
+      if (!is.null(names(showCategory)) && any(nzchar(names(showCategory)))) {
+        nm <- tolower(names(showCategory))
+        up_idx <- which(nm %in% c("up", "pos", "positive"))
+        down_idx <- which(nm %in% c("down", "neg", "negative"))
+        if (length(up_idx) > 0) n_up <- as.integer(showCategory[up_idx[1]])
+        if (length(down_idx) > 0) n_down <- as.integer(showCategory[down_idx[1]])
+        if (length(up_idx) == 0 && length(down_idx) == 0) {
+          if (length(showCategory) >= 2) {
+            n_up <- as.integer(showCategory[1])
+            n_down <- as.integer(showCategory[2])
+          } else {
+            n_up <- as.integer(showCategory[1])
+            n_down <- as.integer(showCategory[1])
+          }
+        }
+      } else if (length(showCategory) >= 2) {
+        n_up <- as.integer(showCategory[1])
+        n_down <- as.integer(showCategory[2])
+      } else if (length(showCategory) == 1) {
+        n_up <- as.integer(showCategory[1])
+        n_down <- as.integer(showCategory[1])
+      }
+    }
+  }
+
+  if (!is.null(showCategory_up)) {
+    n_up <- as.integer(showCategory_up)
+  }
+  if (!is.null(showCategory_down)) {
+    n_down <- as.integer(showCategory_down)
+  }
+
+  list(up = n_up, down = n_down)
+}
+
+.parse_top_n_labels <- function(top_n_labels = 10, top_n_labels_up = NULL, top_n_labels_down = NULL) {
+  .parse_show_category(showCategory = top_n_labels, showCategory_up = top_n_labels_up, showCategory_down = top_n_labels_down)
+}
+
 .filter_top_ora <- function(df, n) {
-  if (is.null(df) || nrow(df) == 0) {
+  if (is.null(df) || nrow(df) == 0 || is.null(n) || n <= 0) {
     return(NULL)
   }
   df <- df[order(df$padj), ]
@@ -394,7 +519,9 @@ vizEnrichment <- function(
 .viz_ora_bar <- function(
   up_data,
   dn_data,
-  n,
+  n = 10,
+  showCategory_up = NULL,
+  showCategory_down = NULL,
   geneset_label = NULL,
   pvalue_type = "padj",
   label_wrap = 40,
@@ -402,13 +529,14 @@ vizEnrichment <- function(
   full_border = TRUE,
   xlim = NULL,
   ylim = NULL,
+  title = NULL,
   ...
 ) {
   pv_col <- if (pvalue_type == "pvalue") "pval" else "padj"
-  pv_label <- if (pvalue_type == "pvalue") expression(italic("P-value")) else expression(italic("FDR"))
-  up_top <- .filter_top_ora(up_data, n)
-  dn_top <- .filter_top_ora(dn_data, n)
-
+  pv_axis_label <- if (pvalue_type == "pvalue") expression(-log[10] ~ italic("P-value")) else expression(-log[10] ~ italic(FDR))
+  n_cats <- .parse_show_category(n, showCategory_up = showCategory_up, showCategory_down = showCategory_down)
+  up_top <- .filter_top_ora(up_data, n_cats$up)
+  dn_top <- .filter_top_ora(dn_data, n_cats$down)
   if (!is.null(up_top)) {
     up_top$direction <- "Up"
     up_top$score <- -log10(up_top[[pv_col]])
@@ -474,7 +602,8 @@ vizEnrichment <- function(
       guide = "none"
     ) +
     ggplot2::labs(
-      x = bquote("-log"[10] ~ .(pv_label)),
+      title = title,
+      x = pv_axis_label,
       y = ylab
     ) +
     ggplot2::scale_x_continuous(
@@ -497,11 +626,18 @@ vizEnrichment <- function(
 .viz_ora_dot <- function(
   up_data,
   dn_data,
-  n,
+  n = 10,
+  title_up = "Up",
+  title_down = "Down",
+  title = NULL,
+  showCategory_up = NULL,
+  showCategory_down = NULL,
   pvalue_type = "padj",
   label_wrap = 40,
   border_width = 0.2,
   full_border = TRUE,
+  width = 6,
+  height = 4,
   xlim = NULL,
   ylim = NULL,
   ...
@@ -515,13 +651,26 @@ vizEnrichment <- function(
     )
   }
 
-  up_top <- .filter_top_ora(up_data, n)
-  dn_top <- .filter_top_ora(dn_data, n)
+  n_cats <- .parse_show_category(n, showCategory_up = showCategory_up, showCategory_down = showCategory_down)
+  up_top <- .filter_top_ora(up_data, n_cats$up)
+  dn_top <- .filter_top_ora(dn_data, n_cats$down)
 
-  .make_panel <- function(df, title, color) {
+  if (!is.null(title)) {
+    if (length(title) >= 2) {
+      if (!is.null(names(title)) && any(tolower(names(title)) %in% c("up", "down"))) {
+        nm <- tolower(names(title))
+        if ("up" %in% nm) title_up <- title[[which(nm == "up")[1]]]
+        if ("down" %in% nm) title_down <- title[[which(nm == "down")[1]]]
+      } else {
+        title_up <- title[1]
+        title_down <- title[2]
+      }
+    }
+  }
+  .make_panel <- function(df, panel_title, color) {
     if (is.null(df) || nrow(df) == 0) {
       return(
-        ggplot2::ggplot() + ggplot2::theme_void() + ggplot2::ggtitle(title)
+        ggplot2::ggplot() + ggplot2::theme_void() + ggplot2::ggtitle(panel_title)
       )
     }
 
@@ -553,23 +702,31 @@ vizEnrichment <- function(
         name = "Gene Count",
         guide = ggplot2::guide_legend(order = 2)
       ) +
-      ggplot2::labs(x = "Gene Ratio", y = NULL, title = title) +
+      ggplot2::labs(x = "Gene Ratio", y = NULL, title = panel_title) +
+      ggplot2::scale_x_continuous(expand = ggplot2::expansion(mult = c(0.12, 0.15))) +
       .theme_enrichment(border_width = border_width, full_border = full_border) +
       ggplot2::theme(
-        plot.title = ggplot2::element_text(hjust = 0.5, face = "bold")
+        plot.title = ggplot2::element_text(hjust = 0.5)
       )
-
     if (!is.null(xlim) || !is.null(ylim)) {
       p <- p + ggplot2::coord_cartesian(xlim = xlim, ylim = ylim)
     }
     p
   }
 
-  p_up <- .make_panel(up_top, "Up-regulated", "#E41A1C")
-  p_dn <- .make_panel(dn_top, "Down-regulated", "#1F78B4")
+  p_up <- .make_panel(up_top, title_up, "#E41A1C")
+  p_dn <- .make_panel(dn_top, title_down, "#1F78B4")
 
-  # Combine using patchwork
+  # Combine using patchwork; store intended dimensions as attributes
   p_combined <- p_up + p_dn + patchwork::plot_layout(ncol = 2)
+  if (!is.null(title) && length(title) == 1) {
+    p_combined <- p_combined + patchwork::plot_annotation(
+      title = title,
+      theme = ggplot2::theme(plot.title = ggplot2::element_text(hjust = 0.5))
+    )
+  }
+  attr(p_combined, "width") <- width
+  attr(p_combined, "height") <- height
   p_combined
 }
 
@@ -580,7 +737,9 @@ vizEnrichment <- function(
 
 .viz_gsea_volcano <- function(
   df,
-  top_n_labels = 5,
+  top_n_labels = 10,
+  top_n_labels_up = NULL,
+  top_n_labels_down = NULL,
   label_terms = NULL,
   pvalue_type = "padj",
   label_wrap = 40,
@@ -588,10 +747,11 @@ vizEnrichment <- function(
   full_border = TRUE,
   xlim = NULL,
   ylim = NULL,
+  title = NULL,
   ...
 ) {
   pv_col <- if (pvalue_type == "pvalue") "pval" else "padj"
-  pv_label <- if (pvalue_type == "pvalue") expression(italic("P-value")) else expression(italic("FDR"))
+  pv_axis_label <- if (pvalue_type == "pvalue") expression(-log[10] ~ italic("P-value")) else expression(-log[10] ~ italic(FDR))
   if (is.null(df) || nrow(df) == 0) {
     stop("No fgsea results to plot.")
   }
@@ -635,15 +795,25 @@ vizEnrichment <- function(
   )
 
   # Identify terms to label (rank by the selected p-value type)
-  pos_df <- plot_data[sig_pos, ]
-  pos_df <- pos_df[order(pos_df[[pv_col]]), ]
-  top_pos_terms <- utils::head(pos_df$term_name, top_n_labels)
+  n_labels <- .parse_top_n_labels(top_n_labels, top_n_labels_up = top_n_labels_up, top_n_labels_down = top_n_labels_down)
+  if (is.null(n_labels$up) || n_labels$up <= 0) {
+    top_pos_terms <- character(0)
+  } else {
+    pos_df <- plot_data[sig_pos, ]
+    pos_df <- pos_df[order(pos_df[[pv_col]]), ]
+    top_pos_terms <- utils::head(pos_df$term_name, n_labels$up)
+  }
 
-  neg_df <- plot_data[sig_neg, ]
-  neg_df <- neg_df[order(neg_df[[pv_col]]), ]
-  top_neg_terms <- utils::head(neg_df$term_name, top_n_labels)
+  if (is.null(n_labels$down) || n_labels$down <= 0) {
+    top_neg_terms <- character(0)
+  } else {
+    neg_df <- plot_data[sig_neg, ]
+    neg_df <- neg_df[order(neg_df[[pv_col]]), ]
+    top_neg_terms <- utils::head(neg_df$term_name, n_labels$down)
+  }
 
   all_label_terms <- unique(c(top_pos_terms, top_neg_terms, label_terms))
+  all_label_terms <- all_label_terms[!is.na(all_label_terms)]
   plot_data$label <- ifelse(
     plot_data$term_name %in% all_label_terms,
     .wrap_text(plot_data$term_name, width = label_wrap),
@@ -693,8 +863,9 @@ vizEnrichment <- function(
       na.rm = TRUE
     ) +
     ggplot2::labs(
+      title = title,
       x = "Normalized Enrichment Score",
-      y = bquote("-log"[10] ~ .(pv_label))
+      y = pv_axis_label
     ) +
     .theme_enrichment(border_width = border_width, full_border = full_border) +
     ggplot2::theme(
@@ -715,7 +886,9 @@ vizEnrichment <- function(
 
 .viz_gsea_bar <- function(
   df,
-  n,
+  n = 10,
+  showCategory_up = NULL,
+  showCategory_down = NULL,
   geneset_label = NULL,
   pvalue_type = "padj",
   label_wrap = 40,
@@ -723,6 +896,7 @@ vizEnrichment <- function(
   full_border = TRUE,
   xlim = NULL,
   ylim = NULL,
+  title = NULL,
   ...
 ) {
   pv_col <- if (pvalue_type == "pvalue") "pval" else "padj"
@@ -730,6 +904,7 @@ vizEnrichment <- function(
   if (is.null(df) || nrow(df) == 0) {
     stop("No fgsea results to plot.")
   }
+  n_cats <- .parse_show_category(n, showCategory_up = showCategory_up, showCategory_down = showCategory_down)
 
   # Filter significant
   sig_df <- df[df[[pv_col]] < 0.05, , drop = FALSE]
@@ -742,15 +917,19 @@ vizEnrichment <- function(
   # Top N most significant with positive NES
   pos_df <- sig_df[sig_df$NES > 0, , drop = FALSE]
   pos_df <- pos_df[order(pos_df[[pv_col]]), ]
-  if (nrow(pos_df) > n) {
-    pos_df <- pos_df[1:n, ]
+  if (is.null(n_cats$up) || n_cats$up <= 0) {
+    pos_df <- pos_df[0, , drop = FALSE]
+  } else if (nrow(pos_df) > n_cats$up) {
+    pos_df <- pos_df[1:n_cats$up, , drop = FALSE]
   }
 
   # Top N most significant with negative NES
   neg_df <- sig_df[sig_df$NES < 0, , drop = FALSE]
   neg_df <- neg_df[order(neg_df[[pv_col]]), ]
-  if (nrow(neg_df) > n) {
-    neg_df <- neg_df[1:n, ]
+  if (is.null(n_cats$down) || n_cats$down <= 0) {
+    neg_df <- neg_df[0, , drop = FALSE]
+  } else if (nrow(neg_df) > n_cats$down) {
+    neg_df <- neg_df[1:n_cats$down, , drop = FALSE]
   }
 
   bar_df <- rbind(pos_df, neg_df)
@@ -795,6 +974,7 @@ vizEnrichment <- function(
       guide = ggplot2::guide_colorbar(reverse = TRUE)
     ) +
     ggplot2::labs(
+      title = title,
       x = "Normalized Enrichment Score",
       y = ylab
     ) +
@@ -819,13 +999,16 @@ vizEnrichment <- function(
 .viz_gsea_ridge <- function(
   df,
   ranks,
-  n,
+  n = 10,
+  showCategory_up = NULL,
+  showCategory_down = NULL,
   pvalue_type = "padj",
   label_wrap = 40,
   border_width = 0.2,
   full_border = TRUE,
   xlim = NULL,
   ylim = NULL,
+  title = NULL,
   ...
 ) {
   pv_col <- if (pvalue_type == "pvalue") "pval" else "padj"
@@ -836,11 +1019,11 @@ vizEnrichment <- function(
       "Install it with: install.packages('ggridges')"
     )
   }
-
   if (is.null(df) || nrow(df) == 0) {
     stop("No fgsea results to plot.")
   }
-  # Filter significant
+
+  n_cats <- .parse_show_category(n, showCategory_up = showCategory_up, showCategory_down = showCategory_down)
   sig_df <- df[df[[pv_col]] < 0.05, , drop = FALSE]
   if (nrow(sig_df) == 0) {
     stop(paste0("No significant terms (", pv_col, " < 0.05) to plot."))
@@ -849,15 +1032,19 @@ vizEnrichment <- function(
   # Top N most significant with positive NES
   pos_df <- sig_df[sig_df$NES > 0, , drop = FALSE]
   pos_df <- pos_df[order(pos_df[[pv_col]]), ]
-  if (nrow(pos_df) > n) {
-    pos_df <- pos_df[1:n, ]
+  if (is.null(n_cats$up) || n_cats$up <= 0) {
+    pos_df <- pos_df[0, , drop = FALSE]
+  } else if (nrow(pos_df) > n_cats$up) {
+    pos_df <- pos_df[1:n_cats$up, , drop = FALSE]
   }
 
   # Top N most significant with negative NES
   neg_df <- sig_df[sig_df$NES < 0, , drop = FALSE]
   neg_df <- neg_df[order(neg_df[[pv_col]]), ]
-  if (nrow(neg_df) > n) {
-    neg_df <- neg_df[1:n, ]
+  if (is.null(n_cats$down) || n_cats$down <= 0) {
+    neg_df <- neg_df[0, , drop = FALSE]
+  } else if (nrow(neg_df) > n_cats$down) {
+    neg_df <- neg_df[1:n_cats$down, , drop = FALSE]
   }
 
   ridge_df <- rbind(pos_df, neg_df)
@@ -934,6 +1121,7 @@ vizEnrichment <- function(
   )
   label_df$hjust <- ifelse(label_df$NES > 0, 1, 0)
   nudge_amount <- diff(lfc_range) * 0.01
+  if (is.na(nudge_amount) || nudge_amount == 0) nudge_amount <- 0.05
   label_df$text_x <- ifelse(label_df$NES > 0, -nudge_amount, nudge_amount)
 
   p <- ggplot2::ggplot(long_df, ggplot2::aes(x = LFC, y = y_pos, fill = .pv)) +
@@ -965,6 +1153,7 @@ vizEnrichment <- function(
     ) +
     ggplot2::geom_vline(xintercept = 0, linetype = "dashed", color = "black") +
     ggplot2::labs(
+      title = title,
       x = bquote(log[2] * "(Fold Change)"),
       y = NULL
     ) +

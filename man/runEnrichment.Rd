@@ -22,7 +22,8 @@ runEnrichment(
   DEG_padj_threshold = 0.05,
   basemean_cutoff = NULL,
   correction_method = NULL,
-  enrichment_padj_cutoff = 0.05,
+  enrichment_p = c("padj", "p"),
+  enrichment_p_cutoff = 0.05,
   minGSSize = 10,
   maxGSSize = 500,
   gmt_file = NULL,
@@ -89,7 +90,11 @@ Applied to both ORA and GSEA. Default \code{NULL}.}
 \item{correction_method}{Character or \code{NULL}. Multiple testing
 correction method. Default \code{NULL} (uses each backend's default).}
 
-\item{enrichment_padj_cutoff}{Numeric. Significance threshold for enrichment
+\item{enrichment_p}{Character. Which p-value type to use for enrichment
+significance filtering: \code{"padj"} (default) for adjusted p-values, or
+\code{"p"} for original (unadjusted) p-values.}
+
+\item{enrichment_p_cutoff}{Numeric. Significance threshold for enrichment
 results. Default \code{0.05}.}
 
 \item{minGSSize}{Integer. Minimum gene set size. Default \code{10}.}
