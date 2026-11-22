@@ -66,6 +66,11 @@
 #' @param label_arrows Logical. Whether to use arrows to connect gene labels to
 #'   their points. Default is \code{FALSE}.
 #' @param title Character. Plot title. Default is \code{"Volcano Plot"}.
+#' @param title_up,title_down Character or \code{NULL}. Titles over the right
+#'   (positive fold change) and left (negative) halves of the plot, as
+#'   \code{vizEnrichment()}'s dot plot titles its panels, for example
+#'   \code{"Higher in GBM"} and \code{"Higher in control"}. Default
+#'   \code{NULL} (none).
 #' @param xlab Character or expression. X-axis label. Default is
 #'   \code{"log2(Fold Change)"}.
 #' @param ylab Expression or character. Y-axis label. Default uses
@@ -134,7 +139,9 @@ vizVolcano <- function(
   xlim = NULL,
   ylim = NULL,
   label_genes = NULL,
-  gene_col = "symbol"
+  gene_col = "symbol",
+  title_up = NULL,
+  title_down = NULL
 ) {
   # ── Check that ggplot2 is available ────────────────────────────────────────
   if (!requireNamespace("ggplot2", quietly = TRUE)) {
@@ -459,6 +466,30 @@ vizVolcano <- function(
       # Legend at bottom
       legend.position = "bottom"
     )
+
+  # ── Titles over the two halves, split at 0 ─────────────────────────────────
+  halves <- c(title_down, title_up)
+  if (length(halves) > 0) {
+    zero <- min(max(0, x_lo), x_hi)
+    centres <- c(
+      if (!is.null(title_down)) (x_lo + zero) / 2,
+      if (!is.null(title_up)) (zero + x_hi) / 2
+    )
+    # Above the panel, the size of a plot title; the top margin makes room.
+    p <- p +
+      ggplot2::annotate(
+        "text",
+        x = centres,
+        y = Inf,
+        label = halves,
+        vjust = -0.8,
+        size = 13 * 1.2 / ggplot2::.pt
+      ) +
+      ggplot2::theme(
+        plot.title = ggplot2::element_text(hjust = 0.5, margin = ggplot2::margin(b = 26)),
+        plot.margin = ggplot2::margin(t = if (is.null(title)) 30 else 6, r = 6, b = 6, l = 6)
+      )
+  }
 
   # ── Apply coord_cartesian with clip off so labels are never clipped ────────
   p <- p + ggplot2::coord_cartesian(xlim = xlim, ylim = ylim, clip = "off")

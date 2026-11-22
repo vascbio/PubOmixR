@@ -32,7 +32,9 @@ vizVolcano(
   xlim = NULL,
   ylim = NULL,
   label_genes = NULL,
-  gene_col = "symbol"
+  gene_col = "symbol",
+  title_up = NULL,
+  title_down = NULL
 )
 }
 \arguments{
@@ -129,6 +131,12 @@ or \code{NULL} (no labels). Default is \code{NULL}.}
 \item{gene_col}{Character. Column name in \code{res} that holds gene
 symbols, used when \code{label_genes} is not NULL.
 Default is \code{"symbol"}.}
+
+\item{title_up, title_down}{Character or \code{NULL}. Titles over the right
+(positive fold change) and left (negative) halves of the plot, as
+\code{vizEnrichment()}'s dot plot titles its panels, for example
+\code{"Higher in GBM"} and \code{"Higher in control"}. Default
+\code{NULL} (none).}
 }
 \value{
 A \code{ggplot} object (invisibly). The plot is drawn as a side

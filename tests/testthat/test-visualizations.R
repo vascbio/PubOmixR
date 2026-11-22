@@ -17,6 +17,37 @@ test_that("core differential-expression plots return ggplot objects", {
   expect_s3_class(quadrant, "ggplot")
 })
 
+test_that("volcano titles each half by the group higher there", {
+  de <- data.frame(
+    symbol = LETTERS[1:8],
+    log2FoldChange = c(-4, -2, -1, -0.2, 0.2, 1, 2, 6),
+    padj = c(0.001, 0.01, 0.2, 0.8, 0.7, 0.2, 0.01, 0.001)
+  )
+  pdf(NULL)
+  on.exit(dev.off(), add = TRUE)
+  volcano <- suppressMessages(vizVolcano(
+    de, top_n_labels = 0, title = NULL,
+    title_up = "Higher in GBM", title_down = "Higher in control"
+  ))
+  # ggplot2 keeps an annotation's labels in aes_params (4.x) or its data.
+  label_of <- function(layer) {
+    if (!is.null(layer$aes_params$label)) layer$aes_params$label else layer$data$label
+  }
+  halves <- Filter(
+    function(layer) any(c("Higher in GBM", "Higher in control") %in% label_of(layer)),
+    volcano$layers
+  )
+  expect_length(halves, 1)
+  # Centred over each side of 0: (-4 + 0) / 2 and (0 + 6) / 2.
+  expect_identical(label_of(halves[[1]]), c("Higher in control", "Higher in GBM"))
+  expect_equal(halves[[1]]$data$x, c(-2, 3))
+
+  plain <- suppressMessages(vizVolcano(de, top_n_labels = 0))
+  expect_false(any(vapply(plain$layers, function(layer) {
+    any(grepl("^Higher in", label_of(layer)))
+  }, logical(1))))
+})
+
 test_that("advanced GSEA plot uses embedded custom pathway definitions", {
   skip_if_not_installed("dplyr")
 
