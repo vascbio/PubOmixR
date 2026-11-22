@@ -25,7 +25,9 @@
 #' first filtered by \code{DEG_padj_threshold}, \code{DEG_lfc_threshold}, and optionally
 #' \code{basemean_cutoff}. When \code{split_by_direction = TRUE}, up-regulated
 #' (\code{LFC > 0}) and down-regulated (\code{LFC < 0}) genes are analysed
-#' separately.
+#' separately. The background is \code{universe}: by default the genes
+#' tested, not every gene the database knows, which would make terms look
+#' more significant than they are.
 #'
 #' @section GSEA ranking:
 #' For \code{"fgsea"}, all genes (optionally filtered by
@@ -84,14 +86,22 @@
 #' @param maxGSSize Integer. Maximum gene set size. Default \code{500}.
 #' @param gmt_file Character or \code{NULL}. Path to a custom GMT file.
 #'   Overrides \code{geneset}. Default \code{NULL}.
+#' @param universe Character vector or \code{NULL}. The background for ORA:
+#'   the genes that could have been found, in the same identifiers as
+#'   \code{gene_col}. Default \code{NULL} uses every gene in \code{res} that
+#'   remains after the NA, \code{basemean_cutoff} and duplicate filters,
+#'   that is, the genes tested. Passed to \code{enrichGO()} and
+#'   \code{enricher()} as \code{universe} and to \code{gost()} as
+#'   \code{custom_bg}. Ignored for \code{"fgsea"}, which ranks every gene.
 #' @param ... Additional arguments passed to the enrichment backend.
 #'
 #' @return For ORA methods, a tibble of enrichment results, or a named list
 #'   of tibbles when \code{split_by_direction = TRUE} or
 #'   \code{subcategory = "all"}. For \code{"fgsea"}, a list containing
 #'   \code{result} (a tibble of enrichment results), \code{ranks} (the ranked
-#'   input table), and \code{pathways} (the exact gene-set definitions used by
-#'   fgsea).
+#'   input table), \code{pathways} (the exact gene-set definitions used by
+#'   fgsea), and \code{p_cutoff} (\code{enrichment_p_cutoff}, which
+#'   \code{vizEnrichment()} colours by).
 #' @examples
 #' \dontrun{
 #' res <- read.csv("differential_expression.csv")
@@ -142,6 +152,7 @@ runEnrichment <- function(
   minGSSize          = 10,
   maxGSSize          = 500,
   gmt_file           = NULL,
+  universe           = NULL,
   ...
 ) {
 
@@ -211,7 +222,7 @@ runEnrichment <- function(
           correction_method = correction_method,
           enrichment_p = enrichment_p,
           enrichment_p_cutoff = enrichment_p_cutoff, minGSSize = minGSSize,
-          maxGSSize = maxGSSize, gmt_file = gmt_file, ...
+          maxGSSize = maxGSSize, gmt_file = gmt_file, universe = universe, ...
         ),
         error = function(e) {
           warning("Failed for ", geneset, " (", sc, "): ",
@@ -299,6 +310,16 @@ runEnrichment <- function(
     res <- res[!dup_mask, , drop = FALSE]
   }
 
+  # ── Background for ORA: the genes tested, unless given ──────────────────────
+  if (is.null(universe)) {
+    universe <- unique(as.character(res[[gene_col]]))
+  } else {
+    if (!is.character(universe)) {
+      stop("'universe' must be a character vector of gene identifiers.")
+    }
+    universe <- unique(universe[!is.na(universe) & nzchar(universe)])
+  }
+
   # ── Dispatch ──────────────────────────────────────────────────────────────
   if (method == "gost") {
     .run_ora(
@@ -308,7 +329,7 @@ runEnrichment <- function(
       DEG_lfc_threshold = DEG_lfc_threshold, DEG_padj_threshold = DEG_padj_threshold,
       correction_method = correction_method,
       enrichment_p = enrichment_p, enrichment_p_cutoff = enrichment_p_cutoff,
-      gmt_file = gmt_file, ...
+      gmt_file = gmt_file, universe = universe, ...
     )
   } else if (method == "clusterprofiler") {
     .run_clusterProfiler(
@@ -320,7 +341,7 @@ runEnrichment <- function(
       correction_method = correction_method,
       enrichment_p = enrichment_p, enrichment_p_cutoff = enrichment_p_cutoff,
       minGSSize = minGSSize, maxGSSize = maxGSSize,
-      gmt_file = gmt_file, ...
+      gmt_file = gmt_file, universe = universe, ...
     )
   } else {
     .run_gsea(
@@ -387,7 +408,8 @@ runEnrichment <- function(
 
 .run_ora <- function(res, species, geneset, subcategory, split_by_direction,
                      lfc_col, padj_col, gene_col, DEG_lfc_threshold, DEG_padj_threshold,
-                     correction_method, enrichment_p, enrichment_p_cutoff, gmt_file, ...) {
+                     correction_method, enrichment_p, enrichment_p_cutoff, gmt_file,
+                     universe, ...) {
 
   if (!requireNamespace("gprofiler2", quietly = TRUE)) {
     stop("Package 'gprofiler2' is required for gost ORA. ",
@@ -445,6 +467,11 @@ runEnrichment <- function(
   )
   if (!is.null(correction_method)) {
     gost_args$correction_method <- correction_method
+  }
+  # The background: custom_bg given through `...` wins.
+  if (!"custom_bg" %in% names(gost_args)) {
+    gost_args$custom_bg <- universe
+    message("Background: ", length(universe), " genes.")
   }
 
   # ── Run gost (with or without split) ─────────────────────────────────────
@@ -515,7 +542,7 @@ runEnrichment <- function(
   simplify_go, simplify_cutoff,
   lfc_col, padj_col, gene_col, DEG_lfc_threshold, DEG_padj_threshold,
   correction_method, enrichment_p, enrichment_p_cutoff, minGSSize, maxGSSize,
-  gmt_file, ...
+  gmt_file, universe, ...
 ) {
 
   if (!requireNamespace("clusterProfiler", quietly = TRUE)) {
@@ -537,6 +564,9 @@ runEnrichment <- function(
   # ── Define the single-run enrichment function ───────────────────────────
   extra_args <- list(...)
   extra_args$enrichment_padj_cutoff <- NULL
+  # The background, passed on to enrichGO() or enricher().
+  extra_args$universe <- universe
+  message("Background: ", length(universe), " genes.")
   backend <- .cp_backend(geneset, gmt_file)
   run_single <- function(gene_symbols) {
     if (backend == "gmt") {
@@ -948,7 +978,8 @@ runEnrichment <- function(
   list(
     result = tibble::as_tibble(fgsea_result),
     ranks  = ranked_tbl,
-    pathways = pathways
+    pathways = pathways,
+    p_cutoff = enrichment_p_cutoff
   )
 }
 
@@ -1160,7 +1191,16 @@ runEnrichment <- function(
 }
 
 
+# Capitalises the first letter of each name, as a sentence. Names written
+# all in capitals (MSigDB style) are lowered first; otherwise acronyms,
+# Roman numerals and gene names keep their capitals ("Type I interferon"),
+# and a name starting with a mixed-case word ("mRNA splicing") is left as is.
 .to_sentence_case <- function(x) {
-  x <- tolower(x)
-  paste0(toupper(substr(x, 1, 1)), substr(x, 2, nchar(x)))
+  x <- as.character(x)
+  shouted <- !is.na(x) & x == toupper(x)
+  x[shouted] <- tolower(x[shouted])
+  first_word <- sub("[^[:alnum:]].*$", "", x)
+  raise <- !is.na(x) & first_word == tolower(first_word)
+  x[raise] <- paste0(toupper(substr(x[raise], 1, 1)), substr(x[raise], 2, nchar(x[raise])))
+  x
 }

@@ -124,7 +124,8 @@ vizEnrichment(gsea_res, type = "volcano") # Volcano plot (labels top N)
 vizEnrichment(gsea_res, type = "ridge")   # Density ridge plot of leading-edge genes
 vizEnrichment(gsea_res, type = "bar")     # Divergent bar plot
 
-# 3. Run ORA (split into up- and down-regulated automatically)
+# 3. Run ORA (split into up- and down-regulated automatically). The background
+#    is every gene in `res` (the genes tested); pass `universe` to change it.
 ora_res <- runEnrichment(res, method = "gost", geneset = "GO", subcategory = "BP",
                          DEG_lfc_threshold = 1, DEG_padj_threshold = 0.05,
                          enrichment_p = "padj", enrichment_p_cutoff = 0.05)

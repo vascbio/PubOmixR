@@ -27,6 +27,7 @@ runEnrichment(
   minGSSize = 10,
   maxGSSize = 500,
   gmt_file = NULL,
+  universe = NULL,
   ...
 )
 }
@@ -104,6 +105,14 @@ results. Default \code{0.05}.}
 \item{gmt_file}{Character or \code{NULL}. Path to a custom GMT file.
 Overrides \code{geneset}. Default \code{NULL}.}
 
+\item{universe}{Character vector or \code{NULL}. The background for ORA:
+the genes that could have been found, in the same identifiers as
+\code{gene_col}. Default \code{NULL} uses every gene in \code{res} that
+remains after the NA, \code{basemean_cutoff} and duplicate filters,
+that is, the genes tested. Passed to \code{enrichGO()} and
+\code{enricher()} as \code{universe} and to \code{gost()} as
+\code{custom_bg}. Ignored for \code{"fgsea"}, which ranks every gene.}
+
 \item{...}{Additional arguments passed to the enrichment backend.}
 }
 \value{
@@ -111,8 +120,9 @@ For ORA methods, a tibble of enrichment results, or a named list
 of tibbles when \code{split_by_direction = TRUE} or
 \code{subcategory = "all"}. For \code{"fgsea"}, a list containing
 \code{result} (a tibble of enrichment results), \code{ranks} (the ranked
-input table), and \code{pathways} (the exact gene-set definitions used by
-fgsea).
+input table), \code{pathways} (the exact gene-set definitions used by
+fgsea), and \code{p_cutoff} (\code{enrichment_p_cutoff}, which
+\code{vizEnrichment()} colours by).
 }
 \description{
 Performs over-representation analysis (ORA) via \code{gprofiler2::gost()}
@@ -143,7 +153,9 @@ For ORA methods (\code{"gost"} and \code{"clusterProfiler"}), genes are
 first filtered by \code{DEG_padj_threshold}, \code{DEG_lfc_threshold}, and optionally
 \code{basemean_cutoff}. When \code{split_by_direction = TRUE}, up-regulated
 (\code{LFC > 0}) and down-regulated (\code{LFC < 0}) genes are analysed
-separately.
+separately. The background is \code{universe}: by default the genes
+tested, not every gene the database knows, which would make terms look
+more significant than they are.
 }
 
 \section{GSEA ranking}{

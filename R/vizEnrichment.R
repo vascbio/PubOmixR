@@ -59,6 +59,10 @@
 #' @param pvalue_type Character. Which p-value to use for coloring and axis
 #'   labels: \code{"padj"} (default) uses the adjusted p-value (FDR), while
 #'   \code{"pvalue"} uses the raw (unadjusted) p-value.
+#' @param p_cutoff Numeric or \code{NULL}. GSEA plots: gene sets with
+#'   \code{pvalue_type} below this are significant (coloured in the volcano
+#'   plot, drawn in the ridge and bar plots). Default \code{NULL} uses the
+#'   cutoff \code{runEnrichment()} used (\code{res$p_cutoff}), else 0.05.
 #' @param label_wrap Integer. The maximum line length for term labels. Longer
 #'   labels will be wrapped to multiple lines. Default \code{40}.
 #' @param border_width Numeric. Line width for axes and panel borders. Default \code{0.2}.
@@ -131,9 +135,17 @@ vizEnrichment <- function(
   showCategory_down = NULL,
   top_n_labels_up = NULL,
   top_n_labels_down = NULL,
+  p_cutoff = NULL,
   ...
 ) {
   pvalue_type <- match.arg(pvalue_type)
+  if (is.null(p_cutoff)) {
+    p_cutoff <- if (is.list(res) && is.numeric(res$p_cutoff)) res$p_cutoff else 0.05
+  }
+  if (!is.numeric(p_cutoff) || length(p_cutoff) != 1 || is.na(p_cutoff) ||
+      p_cutoff <= 0 || p_cutoff > 1) {
+    stop("'p_cutoff' must be a number above 0 and at most 1.")
+  }
   # ── Determine if input is ORA or GSEA ──────────────────────────────────────
   is_gsea <- is.list(res) && "ranks" %in% names(res) && "result" %in% names(res)
   is_ora_split <- is.list(res) && "up" %in% names(res) && "down" %in% names(res)
@@ -165,6 +177,7 @@ vizEnrichment <- function(
         top_n_labels_down = top_n_labels_down,
         label_terms = label_terms,
         pvalue_type = pvalue_type,
+        p_cutoff = p_cutoff,
         label_wrap = label_wrap,
         border_width = border_width,
         full_border = full_border,
@@ -181,6 +194,7 @@ vizEnrichment <- function(
         showCategory_up = showCategory_up,
         showCategory_down = showCategory_down,
         pvalue_type = pvalue_type,
+        p_cutoff = p_cutoff,
         label_wrap = label_wrap,
         border_width = border_width,
         full_border = full_border,
@@ -197,6 +211,7 @@ vizEnrichment <- function(
         showCategory_down = showCategory_down,
         geneset_label = geneset_label,
         pvalue_type = pvalue_type,
+        p_cutoff = p_cutoff,
         label_wrap = label_wrap,
         border_width = border_width,
         full_border = full_border,
@@ -742,6 +757,7 @@ vizEnrichment <- function(
   top_n_labels_down = NULL,
   label_terms = NULL,
   pvalue_type = "padj",
+  p_cutoff = 0.05,
   label_wrap = 40,
   border_width = 0.2,
   full_border = TRUE,
@@ -775,8 +791,8 @@ vizEnrichment <- function(
 
   # Determine significance categories
   plot_data$sig <- "Not Significant"
-  sig_pos <- plot_data[[pv_col]] < 0.05 & plot_data$NES > 0
-  sig_neg <- plot_data[[pv_col]] < 0.05 & plot_data$NES < 0
+  sig_pos <- plot_data[[pv_col]] < p_cutoff & plot_data$NES > 0
+  sig_neg <- plot_data[[pv_col]] < p_cutoff & plot_data$NES < 0
   plot_data$sig[sig_pos] <- "Significant (Positive)"
   plot_data$sig[sig_neg] <- "Significant (Negative)"
   plot_data$sig <- factor(
@@ -826,7 +842,7 @@ vizEnrichment <- function(
 
   p <- ggplot2::ggplot(plot_data, ggplot2::aes(x = NES, y = nlog_pv)) +
     ggplot2::geom_hline(
-      yintercept = -log10(0.05),
+      yintercept = -log10(p_cutoff),
       linetype = "dashed",
       color = "grey40",
       linewidth = 0.5
@@ -891,6 +907,7 @@ vizEnrichment <- function(
   showCategory_down = NULL,
   geneset_label = NULL,
   pvalue_type = "padj",
+  p_cutoff = 0.05,
   label_wrap = 40,
   border_width = 0.2,
   full_border = TRUE,
@@ -907,9 +924,9 @@ vizEnrichment <- function(
   n_cats <- .parse_show_category(n, showCategory_up = showCategory_up, showCategory_down = showCategory_down)
 
   # Filter significant
-  sig_df <- df[df[[pv_col]] < 0.05, , drop = FALSE]
+  sig_df <- df[df[[pv_col]] < p_cutoff, , drop = FALSE]
   if (nrow(sig_df) == 0) {
-    stop(paste0("No significant terms (", pv_col, " < 0.05) to plot."))
+    stop(paste0("No significant terms (", pv_col, " < ", p_cutoff, ") to plot."))
   }
   # Select p-value column for color mapping
   sig_df$.pv <- sig_df[[pv_col]]
@@ -1003,6 +1020,7 @@ vizEnrichment <- function(
   showCategory_up = NULL,
   showCategory_down = NULL,
   pvalue_type = "padj",
+  p_cutoff = 0.05,
   label_wrap = 40,
   border_width = 0.2,
   full_border = TRUE,
@@ -1024,9 +1042,9 @@ vizEnrichment <- function(
   }
 
   n_cats <- .parse_show_category(n, showCategory_up = showCategory_up, showCategory_down = showCategory_down)
-  sig_df <- df[df[[pv_col]] < 0.05, , drop = FALSE]
+  sig_df <- df[df[[pv_col]] < p_cutoff, , drop = FALSE]
   if (nrow(sig_df) == 0) {
-    stop(paste0("No significant terms (", pv_col, " < 0.05) to plot."))
+    stop(paste0("No significant terms (", pv_col, " < ", p_cutoff, ") to plot."))
   }
 
   # Top N most significant with positive NES

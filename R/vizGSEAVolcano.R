@@ -364,12 +364,6 @@ vizGSEAVolcano <- function(
       )
   }
 
-  # Helper for sentence case
-  .to_sentence_case <- function(x) {
-    x <- tolower(x)
-    paste0(toupper(substr(x, 1, 1)), substr(x, 2, nchar(x)))
-  }
-
   # Labeling
   y_top <- max_y + shift_y + max_y * 0.08
   label_y_max <- y_top - (max_y * 0.04)

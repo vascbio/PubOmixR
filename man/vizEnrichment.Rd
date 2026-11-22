@@ -26,6 +26,7 @@ vizEnrichment(
   showCategory_down = NULL,
   top_n_labels_up = NULL,
   top_n_labels_down = NULL,
+  p_cutoff = NULL,
   ...
 )
 }
@@ -105,6 +106,11 @@ the positive/up value in \code{top_n_labels}. Default \code{NULL}.}
 \item{top_n_labels_down}{Integer or \code{NULL}. Specific number of top
 negative NES terms to label in the GSEA volcano plot. If provided, overrides
 the negative/down value in \code{top_n_labels}. Default \code{NULL}.}
+
+\item{p_cutoff}{Numeric or \code{NULL}. GSEA plots: gene sets with
+\code{pvalue_type} below this are significant (coloured in the volcano
+plot, drawn in the ridge and bar plots). Default \code{NULL} uses the
+cutoff \code{runEnrichment()} used (\code{res$p_cutoff}), else 0.05.}
 
 \item{...}{Additional graphical arguments passed to underlying geoms.}
 }

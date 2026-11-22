@@ -123,3 +123,98 @@ test_that("runEnrichment supports enrichment_p and enrichment_p_cutoff", {
     "enrichment_p_cutoff"
   )
 })
+
+test_that("ORA tests against the genes tested unless given a universe", {
+  skip_if_not_installed("clusterProfiler")
+  skip_if_not_installed("fgsea")
+
+  genes <- paste0("G", seq_len(100))
+  de <- data.frame(
+    symbol = genes,
+    log2FoldChange = c(rep(3, 20), rep(0.1, 60), rep(-3, 20)),
+    padj = c(rep(0.001, 20), rep(0.5, 60), rep(0.001, 20))
+  )
+  # Each set also holds genes that were never tested; counting them in
+  # the background would make the tested genes look rarer than they are.
+  untested <- paste0("X", seq_len(200))
+  gmt <- tempfile(fileext = ".gmt")
+  writeLines(
+    c(
+      paste(c("UP_SET", "up", genes[1:30], untested[1:100]), collapse = "\t"),
+      paste(c("DOWN_SET", "down", genes[71:100], untested[101:200]), collapse = "\t")
+    ),
+    gmt
+  )
+  run <- function(...) {
+    suppressMessages(runEnrichment(
+      de, method = "clusterProfiler", gmt_file = gmt, minGSSize = 5,
+      maxGSSize = 500, enrichment_p_cutoff = 1, ...
+    ))
+  }
+  background <- function(result) {
+    as.integer(sub(".*/", "", result$up$BgRatio[1]))
+  }
+
+  # The 60 tested genes the sets hold, not the 260 genes in the sets.
+  expect_identical(background(run()), 60L)
+  # Given: 30 of UP_SET's genes and 20 of DOWN_SET's.
+  expect_identical(background(run(universe = genes[c(1:50, 71:90)])), 50L)
+  expect_error(run(universe = 1:10), "character vector")
+})
+
+test_that("GSEA plots colour by the cutoff the enrichment used", {
+  skip_if_not_installed("fgsea")
+  skip_if_not_installed("ggrepel")
+
+  genes <- paste0("G", seq_len(100))
+  de <- data.frame(
+    symbol = genes,
+    log2FoldChange = c(
+      seq(4, 0.1, length.out = 50),
+      seq(-0.1, -4, length.out = 50)
+    ),
+    padj = seq(0.001, 0.1, length.out = 100),
+    pvalue = 10^seq(-12, -1, length.out = 100)
+  )
+  gmt <- tempfile(fileext = ".gmt")
+  writeLines(
+    c(
+      paste(c("UP_SET", "up", genes[1:20]), collapse = "\t"),
+      paste(c("DOWN_SET", "down", genes[81:100]), collapse = "\t")
+    ),
+    gmt
+  )
+  set.seed(1)
+  result <- suppressMessages(runEnrichment(
+    de, method = "fgsea", gmt_file = gmt, minGSSize = 5, maxGSSize = 50,
+    enrichment_p_cutoff = 1
+  ))
+  expect_identical(result$p_cutoff, 1)
+
+  significant <- function(...) {
+    plot <- vizEnrichment(result, type = "volcano", top_n_labels = 0, ...)
+    as.character(plot$data$sig) != "Not Significant"
+  }
+  expect_true(all(significant()))
+  expect_false(any(significant(p_cutoff = 1e-300)))
+  expect_error(significant(p_cutoff = 0), "above 0")
+})
+
+test_that("sentence case keeps acronyms and mixed-case names", {
+  expect_identical(
+    PubOmixR:::.to_sentence_case(c(
+      "type I interferon signaling pathway",
+      "mRNA splicing, via spliceosome",
+      "HALLMARK_INTERFERON_ALPHA_RESPONSE",
+      "NF-kappaB signaling",
+      NA
+    )),
+    c(
+      "Type I interferon signaling pathway",
+      "mRNA splicing, via spliceosome",
+      "Hallmark_interferon_alpha_response",
+      "NF-kappaB signaling",
+      NA
+    )
+  )
+})
