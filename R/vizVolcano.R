@@ -66,18 +66,20 @@
 #' @param label_arrows Logical. Whether to use arrows to connect gene labels to
 #'   their points. Default is \code{FALSE}.
 #' @param title Character. Plot title. Default is \code{"Volcano Plot"}.
-#' @param title_up,title_down Character or \code{NULL}. Titles over the right
-#'   (positive fold change) and left (negative) halves of the plot, as
-#'   \code{vizEnrichment()}'s dot plot titles its panels, for example
-#'   \code{"Higher in GBM"} and \code{"Higher in control"}. Default
-#'   \code{NULL} (none).
+#' @param title_up,title_down Character or \code{NULL}. Titles centred above
+#'   the right and left shaded regions beyond \code{lfc_threshold}, for
+#'   example \code{"Higher in GBM"} and \code{"Higher in control"}. A title
+#'   is shown only when its region is in the x-axis range. Default is
+#'   \code{NULL} (no titles).
 #' @param xlab Character or expression. X-axis label. Default is
 #'   \code{"log2(Fold Change)"}.
 #' @param ylab Expression or character. Y-axis label. Default uses
 #'   \code{expression(-log[10]~italic(FDR))}.
 #' @param xlim Numeric vector of length 2 giving the x-axis limits
-#'   (e.g. \code{c(-5, 5)}), or \code{NULL} for automatic limits.
-#'   Default is \code{NULL}.
+#'   (e.g. \code{c(-5, 5)}), or \code{NULL} (the default) for symmetric
+#'   limits about zero. The automatic limits use the largest finite absolute
+#'   log2 fold change or \code{lfc_threshold}, whichever is greater.
+#'   Both automatic and supplied limits have the usual axis padding.
 #' @param ylim Numeric vector of length 2 giving the y-axis limits
 #'   (e.g. \code{c(0, 50)}), or \code{NULL} for automatic limits.
 #'   Default is \code{NULL}.
@@ -96,6 +98,7 @@
 #' res <- read.csv("EUC021_LFC_AL.csv")
 #' vizVolcano(res, lfc_threshold = 1)
 #' vizVolcano(res, lfc_threshold = 0.5, padj_cutoff = 0.01)
+#' vizVolcano(res, title_up = "Higher in GBM", title_down = "Higher in control")
 #' vizVolcano(res, lfc_threshold = 1, xlim = c(-6, 6), ylim = c(0, 40))
 #'
 #' # edgeR results (different column names)
@@ -240,8 +243,9 @@ vizVolcano <- function(
     x_lo <- xlim[1]
     x_hi <- xlim[2]
   } else {
-    x_lo <- min(df$.lfc, na.rm = TRUE)
-    x_hi <- max(df$.lfc, na.rm = TRUE)
+    extent <- max(abs(df$.lfc[is.finite(df$.lfc)]), lfc_threshold)
+    x_lo <- -extent
+    x_hi <- extent
   }
   if (!is.null(ylim)) {
     y_lo <- ylim[1]
@@ -259,11 +263,17 @@ vizVolcano <- function(
     df$neg_log10_padj <- pmax(pmin(df$neg_log10_padj, y_hi), y_lo)
   }
 
-  # Zone midpoints (x) for annotation labels
-  x_mid_down_high <- (x_lo + (-lfc_threshold)) / 2
-  x_mid_down_low <- ((-lfc_threshold) + 0) / 2
-  x_mid_up_low <- (0 + lfc_threshold) / 2
-  x_mid_up_high <- (lfc_threshold + x_hi) / 2
+  # Retain ggplot2's usual 5% x padding and use the visible panel edges
+  # to centre the labels over the shaded regions.
+  x_padding <- 0.05 * if (x_lo == x_hi) 1 else x_hi - x_lo
+  x_left <- x_lo - x_padding
+  x_right <- x_hi + x_padding
+  x_down_edge <- min(-lfc_threshold, x_right)
+  x_up_edge <- max(lfc_threshold, x_left)
+  x_mid_down_high <- (x_left + x_down_edge) / 2
+  x_mid_down_low <- -lfc_threshold / 2
+  x_mid_up_low <- lfc_threshold / 2
+  x_mid_up_high <- (x_up_edge + x_right) / 2
 
   # Y position for count labels
   # Account for expansion(mult = c(0.02, 0.10)) so count_y_position = 1
@@ -390,6 +400,7 @@ vizVolcano <- function(
     } else {
       NULL
     }) +
+    ggplot2::scale_x_continuous(expand = ggplot2::expansion(add = x_padding)) +
     # Expand y-axis so count labels at top are fully visible
     ggplot2::scale_y_continuous(
       expand = ggplot2::expansion(mult = c(0.02, 0.10))
@@ -467,21 +478,18 @@ vizVolcano <- function(
       legend.position = "bottom"
     )
 
-  # ── Titles over the two halves, split at 0 ─────────────────────────────────
-  halves <- c(title_down, title_up)
-  if (length(halves) > 0) {
-    zero <- min(max(0, x_lo), x_hi)
-    centres <- c(
-      if (!is.null(title_down)) (x_lo + zero) / 2,
-      if (!is.null(title_up)) (zero + x_hi) / 2
-    )
+  # Titles over the visible high-change regions, not over whole halves.
+  titles <- list(title_down, title_up)
+  visible <- lengths(titles) > 0L & c(x_left < x_down_edge, x_up_edge < x_right)
+  if (any(visible)) {
+    centres <- c(x_mid_down_high, x_mid_up_high)[visible]
     # Above the panel, the size of a plot title; the top margin makes room.
     p <- p +
       ggplot2::annotate(
         "text",
         x = centres,
         y = Inf,
-        label = halves,
+        label = unlist(titles[visible], use.names = FALSE),
         vjust = -0.8,
         size = 13 * 1.2 / ggplot2::.pt
       ) +
@@ -492,7 +500,7 @@ vizVolcano <- function(
   }
 
   # ── Apply coord_cartesian with clip off so labels are never clipped ────────
-  p <- p + ggplot2::coord_cartesian(xlim = xlim, ylim = ylim, clip = "off")
+  p <- p + ggplot2::coord_cartesian(xlim = c(x_lo, x_hi), ylim = ylim, clip = "off")
 
   # ── Optional gene labels ─────────────────────────────────────────────────
   genes_to_label <- c()

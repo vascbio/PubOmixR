@@ -17,7 +17,7 @@ test_that("core differential-expression plots return ggplot objects", {
   expect_s3_class(quadrant, "ggplot")
 })
 
-test_that("volcano titles each half by the group higher there", {
+test_that("volcano limits are symmetric and titles centre over the shaded regions", {
   de <- data.frame(
     symbol = LETTERS[1:8],
     log2FoldChange = c(-4, -2, -1, -0.2, 0.2, 1, 2, 6),
@@ -25,26 +25,30 @@ test_that("volcano titles each half by the group higher there", {
   )
   pdf(NULL)
   on.exit(dev.off(), add = TRUE)
-  volcano <- suppressMessages(vizVolcano(
-    de, top_n_labels = 0, title = NULL,
-    title_up = "Higher in GBM", title_down = "Higher in control"
-  ))
-  # ggplot2 keeps an annotation's labels in aes_params (4.x) or its data.
-  label_of <- function(layer) {
-    if (!is.null(layer$aes_params$label)) layer$aes_params$label else layer$data$label
+  draw <- function(...) suppressMessages(vizVolcano(de, top_n_labels = 0, ...))
+  check <- function(plot, x_range, labels, centres) {
+    built <- ggplot2::ggplot_build(plot)
+    expect_equal(built$layout$panel_params[[1]]$x.range, x_range)
+    headings <- Filter(
+      function(layer) any(grepl("^Higher in", layer$label)),
+      built$data
+    )
+    expect_length(headings, 1)
+    expect_identical(headings[[1]]$label, labels)
+    expect_equal(headings[[1]]$x, centres)
+    expect_true(all(headings[[1]]$y == Inf))
   }
-  halves <- Filter(
-    function(layer) any(c("Higher in GBM", "Higher in control") %in% label_of(layer)),
-    volcano$layers
-  )
-  expect_length(halves, 1)
-  # Centred over each side of 0: (-4 + 0) / 2 and (0 + 6) / 2.
-  expect_identical(label_of(halves[[1]]), c("Higher in control", "Higher in GBM"))
-  expect_equal(halves[[1]]$data$x, c(-2, 3))
+  down <- "Higher in control"
+  up <- "Higher in GBM"
+  check(draw(title_down = down, title_up = up), c(-6.6, 6.6), c(down, up), c(-3.8, 3.8))
+  check(draw(xlim = c(-2, 4), title_down = down, title_up = up),
+        c(-2.3, 4.3), c(down, up), c(-1.65, 2.65))
+  check(draw(xlim = c(2, 4), title_down = down, title_up = up),
+        c(1.9, 4.1), up, 3)
 
-  plain <- suppressMessages(vizVolcano(de, top_n_labels = 0))
-  expect_false(any(vapply(plain$layers, function(layer) {
-    any(grepl("^Higher in", label_of(layer)))
+  plain <- ggplot2::ggplot_build(draw())
+  expect_false(any(vapply(plain$data, function(layer) {
+    any(grepl("^Higher in", layer$label))
   }, logical(1))))
 })
 

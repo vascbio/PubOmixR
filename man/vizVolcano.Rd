@@ -118,8 +118,10 @@ their points. Default is \code{FALSE}.}
 \code{expression(-log[10]~italic(FDR))}.}
 
 \item{xlim}{Numeric vector of length 2 giving the x-axis limits
-(e.g. \code{c(-5, 5)}), or \code{NULL} for automatic limits.
-Default is \code{NULL}.}
+(e.g. \code{c(-5, 5)}), or \code{NULL} (the default) for symmetric
+limits about zero. The automatic limits use the largest finite absolute
+log2 fold change or \code{lfc_threshold}, whichever is greater.
+Both automatic and supplied limits have the usual axis padding.}
 
 \item{ylim}{Numeric vector of length 2 giving the y-axis limits
 (e.g. \code{c(0, 50)}), or \code{NULL} for automatic limits.
@@ -132,11 +134,11 @@ or \code{NULL} (no labels). Default is \code{NULL}.}
 symbols, used when \code{label_genes} is not NULL.
 Default is \code{"symbol"}.}
 
-\item{title_up, title_down}{Character or \code{NULL}. Titles over the right
-(positive fold change) and left (negative) halves of the plot, as
-\code{vizEnrichment()}'s dot plot titles its panels, for example
-\code{"Higher in GBM"} and \code{"Higher in control"}. Default
-\code{NULL} (none).}
+\item{title_up, title_down}{Character or \code{NULL}. Titles centred above
+the right and left shaded regions beyond \code{lfc_threshold}, for
+example \code{"Higher in GBM"} and \code{"Higher in control"}. A title
+is shown only when its region is in the x-axis range. Default is
+\code{NULL} (no titles).}
 }
 \value{
 A \code{ggplot} object (invisibly). The plot is drawn as a side
@@ -165,6 +167,7 @@ plot near the top of each zone.
 res <- read.csv("EUC021_LFC_AL.csv")
 vizVolcano(res, lfc_threshold = 1)
 vizVolcano(res, lfc_threshold = 0.5, padj_cutoff = 0.01)
+vizVolcano(res, title_up = "Higher in GBM", title_down = "Higher in control")
 vizVolcano(res, lfc_threshold = 1, xlim = c(-6, 6), ylim = c(0, 40))
 
 # edgeR results (different column names)
