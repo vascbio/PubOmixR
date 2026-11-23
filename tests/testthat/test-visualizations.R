@@ -50,6 +50,12 @@ test_that("volcano limits are symmetric and titles centre over the shaded region
   expect_false(any(vapply(plain$data, function(layer) {
     any(grepl("^Higher in", layer$label))
   }, logical(1))))
+
+  de$log2FoldChange <- -de$log2FoldChange / 10
+  narrow <- ggplot2::ggplot_build(draw(title_down = down, title_up = up))
+  expect_equal(narrow$layout$panel_params[[1]]$x.range, c(-0.66, 0.66))
+  expect_false(any(vapply(narrow$data, function(layer) length(layer$label) > 0,
+                          logical(1))))
 })
 
 test_that("advanced GSEA plot uses embedded custom pathway definitions", {

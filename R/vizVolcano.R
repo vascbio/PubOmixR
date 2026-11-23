@@ -78,7 +78,7 @@
 #' @param xlim Numeric vector of length 2 giving the x-axis limits
 #'   (e.g. \code{c(-5, 5)}), or \code{NULL} (the default) for symmetric
 #'   limits about zero. The automatic limits use the largest finite absolute
-#'   log2 fold change or \code{lfc_threshold}, whichever is greater.
+#'   log2 fold change.
 #'   Both automatic and supplied limits have the usual axis padding.
 #' @param ylim Numeric vector of length 2 giving the y-axis limits
 #'   (e.g. \code{c(0, 50)}), or \code{NULL} for automatic limits.
@@ -243,7 +243,7 @@ vizVolcano <- function(
     x_lo <- xlim[1]
     x_hi <- xlim[2]
   } else {
-    extent <- max(abs(df$.lfc[is.finite(df$.lfc)]), lfc_threshold)
+    extent <- max(0, abs(df$.lfc[is.finite(df$.lfc)]))
     x_lo <- -extent
     x_hi <- extent
   }
@@ -268,12 +268,11 @@ vizVolcano <- function(
   x_padding <- 0.05 * if (x_lo == x_hi) 1 else x_hi - x_lo
   x_left <- x_lo - x_padding
   x_right <- x_hi + x_padding
-  x_down_edge <- min(-lfc_threshold, x_right)
-  x_up_edge <- max(lfc_threshold, x_left)
-  x_mid_down_high <- (x_left + x_down_edge) / 2
-  x_mid_down_low <- -lfc_threshold / 2
-  x_mid_up_low <- lfc_threshold / 2
-  x_mid_up_high <- (x_up_edge + x_right) / 2
+  zone_edges <- c(-Inf, -lfc_threshold, 0, lfc_threshold, Inf)
+  zone_left <- pmax(x_left, zone_edges[-5L])
+  zone_right <- pmin(x_right, zone_edges[-1L])
+  visible_zones <- zone_left < zone_right
+  zone_centres <- (zone_left + zone_right) / 2
 
   # Y position for count labels
   # Account for expansion(mult = c(0.02, 0.10)) so count_y_position = 1
@@ -297,7 +296,7 @@ vizVolcano <- function(
 
   # Build annotation data.frame
   count_labels <- data.frame(
-    x = c(x_mid_down_high, x_mid_down_low, x_mid_up_low, x_mid_up_high),
+    x = zone_centres,
     y = rep(y_label, 4),
     label = as.character(c(n_down_high, n_down_low, n_up_low, n_up_high)),
     col = sapply(
@@ -306,19 +305,18 @@ vizVolcano <- function(
     ),
     stringsAsFactors = FALSE
   )
-  if (!show_low_counts) {
-    count_labels <- count_labels[c(1, 4), ]
-  }
+  count_labels <- count_labels[
+    visible_zones & c(TRUE, show_low_counts, show_low_counts, TRUE), ]
 
   # ── Zone shading rectangles ───────────────────────────────────────────────
   # Significance threshold on y-axis
   sig_y <- -log10(padj_cutoff)
 
-  # Lighter fills for each zone (using adjustcolor for transparency)
-  fill_up_high <- grDevices::adjustcolor(col_up_high, alpha.f = shade_alpha)
-  fill_up_low <- grDevices::adjustcolor(col_up_low, alpha.f = shade_alpha)
-  fill_down_high <- grDevices::adjustcolor(col_down_high, alpha.f = shade_alpha)
-  fill_down_low <- grDevices::adjustcolor(col_down_low, alpha.f = shade_alpha)
+  # Lighter fills for the significant zones, from left to right.
+  zone_fills <- vapply(
+    c(col_down_high, col_down_low, col_up_low, col_up_high),
+    grDevices::adjustcolor, character(1), alpha.f = shade_alpha
+  )
   fill_ns <- grDevices::adjustcolor(col_ns, alpha.f = shade_alpha)
 
   # ── Build the plot ────────────────────────────────────────────────────────
@@ -331,44 +329,14 @@ vizVolcano <- function(
     )
   ) +
     # Zone shading: significant zones above the padj line
-    # Down high: x from -Inf to -threshold, y from sig_y to Inf
+    # Clip each region to the panel even though clipping is off for titles.
     ggplot2::annotate(
       "rect",
-      xmin = -Inf,
-      xmax = -lfc_threshold,
+      xmin = zone_left[visible_zones],
+      xmax = zone_right[visible_zones],
       ymin = sig_y,
       ymax = Inf,
-      fill = fill_down_high,
-      color = NA
-    ) +
-    # Down low: x from -threshold to 0
-    ggplot2::annotate(
-      "rect",
-      xmin = -lfc_threshold,
-      xmax = 0,
-      ymin = sig_y,
-      ymax = Inf,
-      fill = fill_down_low,
-      color = NA
-    ) +
-    # Up low: x from 0 to threshold
-    ggplot2::annotate(
-      "rect",
-      xmin = 0,
-      xmax = lfc_threshold,
-      ymin = sig_y,
-      ymax = Inf,
-      fill = fill_up_low,
-      color = NA
-    ) +
-    # Up high: x from threshold to Inf
-    ggplot2::annotate(
-      "rect",
-      xmin = lfc_threshold,
-      xmax = Inf,
-      ymin = sig_y,
-      ymax = Inf,
-      fill = fill_up_high,
+      fill = zone_fills[visible_zones],
       color = NA
     ) +
     ggplot2::annotate(
@@ -405,16 +373,9 @@ vizVolcano <- function(
     ggplot2::scale_y_continuous(
       expand = ggplot2::expansion(mult = c(0.02, 0.10))
     ) +
-    # Vertical LFC threshold lines
+    # Draw only the threshold and centre lines in the visible panel.
     ggplot2::geom_vline(
-      xintercept = c(-lfc_threshold, lfc_threshold),
-      linetype = "dashed",
-      color = "grey40",
-      linewidth = 0.5
-    ) +
-    # Vertical center line at x = 0
-    ggplot2::geom_vline(
-      xintercept = 0,
+      xintercept = zone_edges[zone_edges >= x_left & zone_edges <= x_right],
       linetype = "dashed",
       color = "grey40",
       linewidth = 0.5
@@ -480,9 +441,10 @@ vizVolcano <- function(
 
   # Titles over the visible high-change regions, not over whole halves.
   titles <- list(title_down, title_up)
-  visible <- lengths(titles) > 0L & c(x_left < x_down_edge, x_up_edge < x_right)
+  high_zones <- c(1L, 4L)
+  visible <- lengths(titles) > 0L & visible_zones[high_zones]
   if (any(visible)) {
-    centres <- c(x_mid_down_high, x_mid_up_high)[visible]
+    centres <- zone_centres[high_zones[visible]]
     # Above the panel, the size of a plot title; the top margin makes room.
     p <- p +
       ggplot2::annotate(

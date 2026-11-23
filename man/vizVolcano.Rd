@@ -120,7 +120,7 @@ their points. Default is \code{FALSE}.}
 \item{xlim}{Numeric vector of length 2 giving the x-axis limits
 (e.g. \code{c(-5, 5)}), or \code{NULL} (the default) for symmetric
 limits about zero. The automatic limits use the largest finite absolute
-log2 fold change or \code{lfc_threshold}, whichever is greater.
+log2 fold change.
 Both automatic and supplied limits have the usual axis padding.}
 
 \item{ylim}{Numeric vector of length 2 giving the y-axis limits
