@@ -26,30 +26,35 @@ test_that("volcano limits are symmetric and titles centre over the shaded region
   pdf(NULL)
   on.exit(dev.off(), add = TRUE)
   draw <- function(...) suppressMessages(vizVolcano(de, top_n_labels = 0, ...))
+  headings_of <- function(built) {
+    Filter(function(layer) length(layer$label) > 0 && all(layer$y == Inf), built$data)
+  }
   check <- function(plot, x_range, labels, centres) {
     built <- ggplot2::ggplot_build(plot)
     expect_equal(built$layout$panel_params[[1]]$x.range, x_range)
-    headings <- Filter(
-      function(layer) any(grepl("^Higher in", layer$label)),
-      built$data
-    )
+    headings <- headings_of(built)
     expect_length(headings, 1)
     expect_identical(headings[[1]]$label, labels)
     expect_equal(headings[[1]]$x, centres)
-    expect_true(all(headings[[1]]$y == Inf))
   }
-  down <- "Higher in control"
-  up <- "Higher in GBM"
+  down <- "control"
+  up <- "GBM"
   check(draw(title_down = down, title_up = up), c(-6.6, 6.6), c(down, up), c(-3.8, 3.8))
   check(draw(xlim = c(-2, 4), title_down = down, title_up = up),
         c(-2.3, 4.3), c(down, up), c(-1.65, 2.65))
   check(draw(xlim = c(2, 4), title_down = down, title_up = up),
         c(1.9, 4.1), up, 3)
 
+  # A long name wraps to its narrow region; one that fits stays whole.
+  long <- "Mechanical_strain treated cells"
+  check(draw(xlim = c(-2, 4), title_down = long, title_up = long),
+        c(-2.3, 4.3), c("Mechanical_\nstrain\ntreated\ncells", "Mechanical_strain treated\ncells"),
+        c(-1.65, 2.65))
+  check(draw(xlim = c(-2, 4), title_down = long, title_up = long, title_wrap = NULL),
+        c(-2.3, 4.3), c(long, long), c(-1.65, 2.65))
+
   plain <- ggplot2::ggplot_build(draw())
-  expect_false(any(vapply(plain$data, function(layer) {
-    any(grepl("^Higher in", layer$label))
-  }, logical(1))))
+  expect_length(headings_of(plain), 0)
 
   de$log2FoldChange <- -de$log2FoldChange / 10
   narrow <- ggplot2::ggplot_build(draw(title_down = down, title_up = up))

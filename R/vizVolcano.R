@@ -68,9 +68,14 @@
 #' @param title Character. Plot title. Default is \code{"Volcano Plot"}.
 #' @param title_up,title_down Character or \code{NULL}. Titles centred above
 #'   the right and left shaded regions beyond \code{lfc_threshold}, for
-#'   example \code{"Higher in GBM"} and \code{"Higher in control"}. A title
-#'   is shown only when its region is in the x-axis range. Default is
-#'   \code{NULL} (no titles).
+#'   example the group names \code{"GBM"} and \code{"control"}. A title
+#'   is shown only when its region is in the x-axis range. A title too long
+#'   for its region wraps at spaces, underscores, dots, slashes or hyphens
+#'   (see \code{title_wrap}). Default is \code{NULL} (no titles).
+#' @param title_wrap Number of title characters that fit across the whole
+#'   panel, or \code{NULL} not to wrap. Each title wraps to the share of
+#'   this width taken by its shaded region (at least 12 characters).
+#'   Default is \code{50}, about right for a plot 7 to 8 inches wide.
 #' @param xlab Character or expression. X-axis label. Default is
 #'   \code{"log2(Fold Change)"}.
 #' @param ylab Expression or character. Y-axis label. Default uses
@@ -98,7 +103,7 @@
 #' res <- read.csv("EUC021_LFC_AL.csv")
 #' vizVolcano(res, lfc_threshold = 1)
 #' vizVolcano(res, lfc_threshold = 0.5, padj_cutoff = 0.01)
-#' vizVolcano(res, title_up = "Higher in GBM", title_down = "Higher in control")
+#' vizVolcano(res, title_up = "GBM", title_down = "control")
 #' vizVolcano(res, lfc_threshold = 1, xlim = c(-6, 6), ylim = c(0, 40))
 #'
 #' # edgeR results (different column names)
@@ -144,7 +149,8 @@ vizVolcano <- function(
   label_genes = NULL,
   gene_col = "symbol",
   title_up = NULL,
-  title_down = NULL
+  title_down = NULL,
+  title_wrap = 50
 ) {
   # ── Check that ggplot2 is available ────────────────────────────────────────
   if (!requireNamespace("ggplot2", quietly = TRUE)) {
@@ -439,25 +445,41 @@ vizVolcano <- function(
       legend.position = "bottom"
     )
 
-  # Titles over the visible high-change regions, not over whole halves.
+  # Titles over the visible high-change regions, not over whole halves,
+  # wrapped to the width of their region so they don't run into each other.
   titles <- list(title_down, title_up)
   high_zones <- c(1L, 4L)
   visible <- lengths(titles) > 0L & visible_zones[high_zones]
   if (any(visible)) {
-    centres <- zone_centres[high_zones[visible]]
-    # Above the panel, the size of a plot title; the top margin makes room.
+    zones <- high_zones[visible]
+    labels <- unlist(titles[visible], use.names = FALSE)
+    if (!is.null(title_wrap)) {
+      share <- (zone_right[zones] - zone_left[zones]) / (x_right - x_left)
+      labels <- mapply(.wrap_title, labels, pmax(12L, floor(title_wrap * share)),
+                       USE.NAMES = FALSE)
+    }
+    lines <- lengths(strsplit(labels, "\n", fixed = TRUE))
+    # The size of a plot title. Grid sets lines 1.2 font sizes apart and
+    # a line of Helvetica rises about 0.72 of one.
+    title_size <- 13 * 1.2
+    line_gap <- title_size * 1.2
+    heights <- 0.72 * title_size + (lines - 1L) * line_gap
+    extra <- (max(lines) - 1L) * line_gap
+    # Above the panel, the same gap under every title whatever its lines
+    # (vjust is a share of the title's height); the top margin makes room.
     p <- p +
       ggplot2::annotate(
         "text",
-        x = centres,
+        x = zone_centres[zones],
         y = Inf,
-        label = unlist(titles[visible], use.names = FALSE),
-        vjust = -0.8,
-        size = 13 * 1.2 / ggplot2::.pt
+        label = labels,
+        vjust = -0.8 * 0.72 * title_size / heights,
+        lineheight = 1,
+        size = title_size / ggplot2::.pt
       ) +
       ggplot2::theme(
-        plot.title = ggplot2::element_text(hjust = 0.5, margin = ggplot2::margin(b = 26)),
-        plot.margin = ggplot2::margin(t = if (is.null(title)) 30 else 6, r = 6, b = 6, l = 6)
+        plot.title = ggplot2::element_text(hjust = 0.5, margin = ggplot2::margin(b = 26 + extra)),
+        plot.margin = ggplot2::margin(t = if (is.null(title)) 30 + extra else 6, r = 6, b = 6, l = 6)
       )
   }
 
@@ -582,4 +604,31 @@ vizVolcano <- function(
 
   print(p)
   invisible(p)
+}
+
+#' Wrap a title to `width` characters, breaking after spaces, underscores,
+#' dots, slashes and hyphens, and inside a word only when the word alone
+#' is longer than a line.
+#' @noRd
+.wrap_title <- function(label, width) {
+  tokens <- regmatches(label, gregexpr("[^ _./-]+[ _./-]*|[ _./-]+", label))[[1]]
+  tokens <- unlist(lapply(tokens, function(token) {
+    if (nchar(trimws(token, "right")) <= width) {
+      return(token)
+    }
+    starts <- seq(1L, nchar(token), by = width)
+    substring(token, starts, pmin(starts + width - 1L, nchar(token)))
+  }))
+  lines <- character()
+  line <- ""
+  for (token in tokens) {
+    joined <- paste0(line, token)
+    if (nzchar(line) && nchar(trimws(joined, "right")) > width) {
+      lines <- c(lines, trimws(line, "right"))
+      line <- token
+    } else {
+      line <- joined
+    }
+  }
+  paste(c(lines, trimws(line, "right")), collapse = "\n")
 }

@@ -34,7 +34,8 @@ vizVolcano(
   label_genes = NULL,
   gene_col = "symbol",
   title_up = NULL,
-  title_down = NULL
+  title_down = NULL,
+  title_wrap = 50
 )
 }
 \arguments{
@@ -136,9 +137,15 @@ Default is \code{"symbol"}.}
 
 \item{title_up, title_down}{Character or \code{NULL}. Titles centred above
 the right and left shaded regions beyond \code{lfc_threshold}, for
-example \code{"Higher in GBM"} and \code{"Higher in control"}. A title
-is shown only when its region is in the x-axis range. Default is
-\code{NULL} (no titles).}
+example the group names \code{"GBM"} and \code{"control"}. A title
+is shown only when its region is in the x-axis range. A title too long
+for its region wraps at spaces, underscores, dots, slashes or hyphens
+(see \code{title_wrap}). Default is \code{NULL} (no titles).}
+
+\item{title_wrap}{Number of title characters that fit across the whole
+panel, or \code{NULL} not to wrap. Each title wraps to the share of
+this width taken by its shaded region (at least 12 characters).
+Default is \code{50}, about right for a plot 7 to 8 inches wide.}
 }
 \value{
 A \code{ggplot} object (invisibly). The plot is drawn as a side
@@ -167,7 +174,7 @@ plot near the top of each zone.
 res <- read.csv("EUC021_LFC_AL.csv")
 vizVolcano(res, lfc_threshold = 1)
 vizVolcano(res, lfc_threshold = 0.5, padj_cutoff = 0.01)
-vizVolcano(res, title_up = "Higher in GBM", title_down = "Higher in control")
+vizVolcano(res, title_up = "GBM", title_down = "control")
 vizVolcano(res, lfc_threshold = 1, xlim = c(-6, 6), ylim = c(0, 40))
 
 # edgeR results (different column names)
