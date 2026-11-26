@@ -28,9 +28,9 @@ NULL
 # Data-mask variables used by ggplot2 and dplyr expressions. Declaring them
 # keeps R CMD check focused on actual unresolved symbols.
 utils::globalVariables(c(
-  ".data", "LFC", "NES", "count", "direction", "gene", "hjust",
+  ".data", ".pv", "LFC", "NES", "count", "direction", "gene", "hjust",
   "label", "label_left", "label_right", "layer_idx", "log10_baseMean",
-  "log10_baseMean_ring", "nlog_padj", "nudge", "padj", "pathway",
+  "log10_baseMean_ring", "nlog_padj", "nlog_pv", "nudge", "padj", "pathway",
   "plot_label", "ratio", "score", "sig", "size", "term_name", "text_x",
   "x", "y", "y_pos"
 ))

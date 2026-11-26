@@ -243,19 +243,16 @@ vizGSEAVolcano <- function(
   df_grey <- df_volcano[!df_volcano[[gene_col]] %in% pw_genes_df$gene, ]
   
   # Colors for significant quadrants shading
-  fill_up_high <- grDevices::adjustcolor("#E41A1C", alpha.f = shade_alpha)
-  fill_down_high <- grDevices::adjustcolor("#1F78B4", alpha.f = shade_alpha)
-  fill_up_low <- grDevices::adjustcolor("#FB9A99", alpha.f = shade_alpha)
-  fill_down_low <- grDevices::adjustcolor("#A6CEE3", alpha.f = shade_alpha)
-  fill_ns <- grDevices::adjustcolor("grey70", alpha.f = shade_alpha)
+  fill_up_high <- grDevices::adjustcolor(.change_colours[["up"]], alpha.f = shade_alpha)
+  fill_down_high <- grDevices::adjustcolor(.change_colours[["down"]], alpha.f = shade_alpha)
   sig_y <- -log10(padj_cutoff) + shift_y
 
   # ── Assign Colors ──────────────────────────────────────────────────────────
   if (is.null(colors)) {
     # Default palette from vizQuadrantScatter
     default_colors <- c(
-      "#E41A1C", "#1F78B4", "#FF7F00", "#6A3D9A", 
-      "#33A02C", "#FB9A99", "#A6CEE3", "#B2DF8A"
+      .change_colours[["up"]], .change_colours[["down"]], "#FF7F00", "#6A3D9A",
+      "#33A02C", .change_colours[["up_low"]], .change_colours[["down_low"]], "#B2DF8A"
     )
     colors <- default_colors[1:min(length(pathways), length(default_colors))]
     if (length(pathways) > length(default_colors)) {
@@ -518,18 +515,12 @@ vizGSEAVolcano <- function(
       expand = ggplot2::expansion(mult = c(0.015, 0.05))
     ) +
     ggplot2::labs(title = title, x = bquote(log[2] * "(Fold Change)"), y = expression(-log[10] ~ italic(FDR))) +
-    ggplot2::theme_classic(base_size = 13) + 
+    .pubomixr_theme(border_width = 0.4, full_border = full_border,
+                    legend_position = if (has_basemean) "bottom" else "none") +
     ggplot2::theme(
-      plot.title = ggplot2::element_text(hjust = 0.5),
-      legend.position = if (has_basemean) "bottom" else "none",
       legend.title = ggplot2::element_text(size = 12),
       legend.text = ggplot2::element_text(size = 11),
-      axis.line = if (full_border) ggplot2::element_blank() else ggplot2::element_line(color = "black", linewidth = 0.4),
-      panel.border = if (full_border) ggplot2::element_rect(color = "black", fill = NA, linewidth = 0.4) else ggplot2::element_blank(),
-      axis.text = ggplot2::element_text(size = 13, color = "black"),
-      axis.title = ggplot2::element_text(size = 13, color = "black"),
-      axis.ticks = ggplot2::element_line(color = "black", linewidth = 0.4),
-      axis.ticks.length = ggplot2::unit(4, "pt")
+      axis.title = ggplot2::element_text(size = 13, color = "black")
     )
 
   return(p_volc)

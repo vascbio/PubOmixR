@@ -180,12 +180,12 @@ vizQuadrantScatter <- function(
     pal_choice <- tolower(palette)
     if (pal_choice %in% c("default", "volcano", "paired")) {
       color_map <- c(
-        "#E41A1C", # Up in both (Volcano Red)
-        "#1F78B4", # Down in both (Volcano Blue)
+        .change_colours[["up"]], # Up in both (Volcano Red)
+        .change_colours[["down"]], # Down in both (Volcano Blue)
         "#FF7F00", # Up 1, Down 2 (Orange)
         "#6A3D9A", # Down 1, Up 2 (Purple)
-        "#FB9A99", # Up 1 only (Volcano Light Red)
-        "#A6CEE3", # Down 1 only (Volcano Light Blue)
+        .change_colours[["up_low"]], # Up 1 only (Volcano Light Red)
+        .change_colours[["down_low"]], # Down 1 only (Volcano Light Blue)
         "#33A02C", # Up 2 only (Green)
         "#B2DF8A", # Down 2 only (Light Green)
         "grey85"   # NS (Grey)
@@ -301,26 +301,8 @@ vizQuadrantScatter <- function(
       y = ylab_val,
       color = NULL
     ) +
-    ggplot2::theme_classic(base_size = 13) +
-    ggplot2::theme(
-      plot.title = ggplot2::element_text(hjust = 0.5),
-      axis.line = if (full_border) {
-        ggplot2::element_blank()
-      } else {
-        ggplot2::element_line(color = "black", linewidth = border_width)
-      },
-      panel.border = if (full_border) {
-        ggplot2::element_rect(color = "black", fill = NA, linewidth = border_width)
-      } else {
-        ggplot2::element_blank()
-      },
-      axis.text = ggplot2::element_text(size = 13, color = "black"),
-      axis.ticks = ggplot2::element_line(color = "black", linewidth = border_width),
-      axis.ticks.length = ggplot2::unit(4, "pt"),
-      panel.grid.major = ggplot2::element_blank(),
-      panel.grid.minor = ggplot2::element_blank(),
-      legend.position = "right"
-    )
+    .pubomixr_theme(border_width = border_width, full_border = full_border,
+                    legend_position = "right")
 
   # Add labels
   if (any(merged$label != "")) {

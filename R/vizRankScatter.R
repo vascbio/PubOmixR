@@ -95,9 +95,9 @@ vizRankScatter <- function(
   ymax_down = NULL,
   top_n_labels_up = 10,
   top_n_labels_down = 10,
-  col_up = "#E41A1C",
-  col_down = "#1F78B4",
-  col_ns = "grey70",
+  col_up = pubomixr_palette("change")[["up"]],
+  col_down = pubomixr_palette("change")[["down"]],
+  col_ns = pubomixr_palette("change")[["unchanged"]],
   point_size = 1,
   point_alpha = 0.7,
   label_size = 3.5,
@@ -316,37 +316,8 @@ vizRankScatter <- function(
       x = xlab,
       y = ylab
     ) +
-    # ── cowplot-style theme ──────────────────────────────────────────────
-    ggplot2::theme_classic(base_size = 13) +
-    ggplot2::theme(
-      plot.title = ggplot2::element_text(hjust = 0.5),
-      axis.line = if (full_border) {
-        ggplot2::element_blank()
-      } else {
-        ggplot2::element_line(
-          color = "black",
-          linewidth = border_width
-        )
-      },
-      panel.border = if (full_border) {
-        ggplot2::element_rect(
-          color = "black",
-          fill = NA,
-          linewidth = border_width
-        )
-      } else {
-        ggplot2::element_blank()
-      },
-      axis.text = ggplot2::element_text(size = 13, color = "black"),
-      axis.ticks = ggplot2::element_line(
-        color = "black",
-        linewidth = border_width
-      ),
-      axis.ticks.length = ggplot2::unit(4, "pt"),
-      panel.grid.major = ggplot2::element_blank(),
-      panel.grid.minor = ggplot2::element_blank(),
-      legend.position = "none"
-    ) +
+    .pubomixr_theme(border_width = border_width, full_border = full_border,
+                    legend_position = "none") +
     # Significant count at the top center of the upper-right quadrant
     ggplot2::annotate(
       "text",

@@ -126,11 +126,11 @@ vizVolcano <- function(
   lfc_threshold = 1,
   padj_cutoff = 0.05,
   baseMean_col = "baseMean",
-  col_up_high = "#E41A1C",
-  col_up_low = "#FB9A99",
-  col_down_high = "#1F78B4",
-  col_down_low = "#A6CEE3",
-  col_ns = "grey70",
+  col_up_high = pubomixr_palette("change")[["up"]],
+  col_up_low = pubomixr_palette("change")[["up_low"]],
+  col_down_high = pubomixr_palette("change")[["down"]],
+  col_down_low = pubomixr_palette("change")[["down_low"]],
+  col_ns = pubomixr_palette("change")[["unchanged"]],
   point_size = 1.2,
   point_alpha = 0.7,
   border_width = 0.2,
@@ -408,42 +408,7 @@ vizVolcano <- function(
       x = xlab,
       y = ylab
     ) +
-    # ── cowplot-style theme ────────────────────────────────────────────────
-    ggplot2::theme_classic(base_size = 13) +
-    ggplot2::theme(
-      # Title
-      plot.title = ggplot2::element_text(hjust = 0.5),
-      # Axes
-      axis.line = if (full_border) {
-        ggplot2::element_blank()
-      } else {
-        ggplot2::element_line(
-          color = "black",
-          linewidth = border_width
-        )
-      },
-      panel.border = if (full_border) {
-        ggplot2::element_rect(
-          color = "black",
-          fill = NA,
-          linewidth = border_width
-        )
-      } else {
-        ggplot2::element_blank()
-      },
-      # Match tick label size to axis title size
-      axis.text = ggplot2::element_text(size = 13, color = "black"),
-      axis.ticks = ggplot2::element_line(
-        color = "black",
-        linewidth = border_width
-      ),
-      axis.ticks.length = ggplot2::unit(4, "pt"),
-      # No grid at all
-      panel.grid.major = ggplot2::element_blank(),
-      panel.grid.minor = ggplot2::element_blank(),
-      # Legend at bottom
-      legend.position = "bottom"
-    )
+    .pubomixr_theme(border_width = border_width, full_border = full_border)
 
   # Titles over the visible high-change regions, not over whole halves,
   # wrapped to the width of their region so they don't run into each other.

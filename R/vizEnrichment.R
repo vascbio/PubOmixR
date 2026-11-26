@@ -488,42 +488,10 @@ vizEnrichment <- function(
   })
 }
 
-# Standard cowplot-style theme matching vizVolcano.R used across all plots
 .theme_enrichment <- function(border_width = 0.2, full_border = TRUE) {
-  ggplot2::theme_classic(base_size = 13) +
-    ggplot2::theme(
-      # Title
-      plot.title = ggplot2::element_text(hjust = 0.5),
-      # Axes
-      axis.line = if (full_border) {
-        ggplot2::element_blank()
-      } else {
-        ggplot2::element_line(
-          color = "black",
-          linewidth = border_width
-        )
-      },
-      panel.border = if (full_border) {
-        ggplot2::element_rect(
-          color = "black",
-          fill = NA,
-          linewidth = border_width
-        )
-      } else {
-        ggplot2::element_blank()
-      },
-      # Match tick label size to axis title size
-      axis.text = ggplot2::element_text(size = 13, color = "black"),
-      axis.title = ggplot2::element_text(size = 13, color = "black"),
-      axis.ticks = ggplot2::element_line(
-        color = "black",
-        linewidth = border_width
-      ),
-      axis.ticks.length = ggplot2::unit(4, "pt"),
-      # No grid at all
-      panel.grid.major = ggplot2::element_blank(),
-      panel.grid.minor = ggplot2::element_blank()
-    )
+  .pubomixr_theme(border_width = border_width, full_border = full_border,
+                  legend_position = "right") +
+    ggplot2::theme(axis.title = ggplot2::element_text(size = 13, colour = "black"))
 }
 
 
@@ -612,10 +580,7 @@ vizEnrichment <- function(
       size = 3.5,
       color = "black"
     ) +
-    ggplot2::scale_fill_manual(
-      values = c("Up" = "#E41A1C", "Down" = "#1F78B4"),
-      guide = "none"
-    ) +
+    scale_fill_pubomixr("change", guide = "none") +
     ggplot2::labs(
       title = title,
       x = pv_axis_label,
@@ -729,8 +694,8 @@ vizEnrichment <- function(
     p
   }
 
-  p_up <- .make_panel(up_top, title_up, "#E41A1C")
-  p_dn <- .make_panel(dn_top, title_down, "#1F78B4")
+  p_up <- .make_panel(up_top, title_up, .change_colours[["up"]])
+  p_dn <- .make_panel(dn_top, title_down, .change_colours[["down"]])
 
   # Combine using patchwork; store intended dimensions as attributes
   p_combined <- p_up + p_dn + patchwork::plot_layout(ncol = 2)
@@ -805,9 +770,9 @@ vizEnrichment <- function(
   )
 
   sig_colors <- c(
-    "Significant (Positive)" = "#E41A1C",
-    "Significant (Negative)" = "#1F78B4",
-    "Not Significant" = "grey70"
+    "Significant (Positive)" = .change_colours[["up"]],
+    "Significant (Negative)" = .change_colours[["down"]],
+    "Not Significant" = .change_colours[["unchanged"]]
   )
 
   # Identify terms to label (rank by the selected p-value type)
@@ -984,7 +949,7 @@ vizEnrichment <- function(
       color = "black"
     ) +
     ggplot2::scale_fill_gradientn(
-      colors = c("#E41A1C", "#FB9A99", "#A6CEE3", "#1F78B4"),
+      colors = rev(pubomixr_palette("continuous"))[-3L],
       name = pv_label,
       trans = "log10",
       labels = .sci_label_expr,
@@ -1162,7 +1127,7 @@ vizEnrichment <- function(
       inherit.aes = FALSE
     ) +
     ggplot2::scale_fill_gradientn(
-      colors = c("#E41A1C", "#FB9A99", "white", "#A6CEE3", "#1F78B4"),
+      colors = rev(pubomixr_palette("continuous")),
       name = pv_label,
       trans = "log10",
       labels = .sci_label_expr,
