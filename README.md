@@ -31,6 +31,24 @@ You can install the development version of PubOmixR from GitHub with:
 remotes::install_github("vascbio/PubOmixR")
 ```
 
+## Style an ordinary ggplot
+
+Colour the iris measurements by species and apply the PubOmixR theme.
+
+```r
+library(ggplot2)
+library(PubOmixR)
+
+ggplot(iris, aes(Petal.Length, Petal.Width, colour = Species)) +
+  geom_point() +
+  labs(x = "Petal length (cm)", y = "Petal width (cm)") +
+  theme_pubomixr() +
+  scale_colour_pubomixr()
+```
+
+Use `scale_fill_pubomixr()` for filled shapes. Both scales also accept
+`"change"` for named changes and `"continuous"` for a numeric range.
+
 ## Usage: Motif Analysis (HOMER)
 
 The `vizHomer()` function visualizes HOMER known motif enrichment results as a high-quality publication-ready plot.
