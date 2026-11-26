@@ -1,6 +1,6 @@
 Package: PubOmixR
 Title: Publication-Quality Omics Visualization and Enrichment Analysis
-Version: 0.1.0
+Version: 0.2.0
 Authors@R: 
     person("Juanjose", email = "vascbiolab@gmail.com", role = c("aut", "cre"))
 Description: Parses and visualizes HOMER known motif discovery results and
@@ -24,7 +24,8 @@ Imports:
     grid,
     png,
     circlize,
-    ggplot2
+    ggsci,
+    ggplot2 (>= 3.5.0)
 Suggests:
     rsvg,
     ggrepel,
@@ -44,5 +45,5 @@ Suggests:
     tibble,
     testthat (>= 3.0.0)
 biocViews: Visualization, MotifDiscovery
-Config/roxygen2/version: 8.0.0
+Config/roxygen2/version: 8.1.1
 Config/testthat/edition: 3
