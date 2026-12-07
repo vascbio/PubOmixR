@@ -488,16 +488,8 @@ vizEnrichment <- function(
   ifelse(is.na(x), NA_character_, formatC(x, format = "e", digits = 1))
 }
 
-# Helper: superscript-style scientific notation labels (e.g. 10^-69)
-.sci_label_expr <- function(x) {
-  parse(
-    text = ifelse(
-      is.na(x) | x <= 0,
-      "NA",
-      paste0("10^{", floor(log10(x)), "}")
-    )
-  )
-}
+# Superscript-style labels for log colour bars: .sci_label_expr() and
+# .log_breaks() in labels.R, never two the same.
 
 # Helper: wrap long text to a target width
 .wrap_text <- function(x, width = 40) {
@@ -725,6 +717,7 @@ vizEnrichment <- function(
         colors = c(color, "#FFFFFF"),
         name = pv_label,
         trans = "log10",
+        breaks = .log_breaks,
         labels = .sci_label_expr,
         guide = ggplot2::guide_colorbar(reverse = TRUE, order = 1)
       ) +
@@ -1019,6 +1012,7 @@ vizEnrichment <- function(
                  .light_shade(col_down, "down"), col_down),
       name = pv_label,
       trans = "log10",
+      breaks = .log_breaks,
       labels = .sci_label_expr,
       guide = ggplot2::guide_colorbar(reverse = TRUE)
     ) +
@@ -1203,6 +1197,7 @@ vizEnrichment <- function(
                  .light_shade(col_down, "down"), col_down),
       name = pv_label,
       trans = "log10",
+      breaks = .log_breaks,
       labels = .sci_label_expr,
       guide = ggplot2::guide_colorbar(reverse = TRUE),
       aesthetics = c("fill", "point_color")

@@ -36,7 +36,8 @@ vizVolcano(
   title_up = NULL,
   title_down = NULL,
   title_wrap = 50,
-  base_size = 13
+  base_size = 13,
+  size_title = "Mean expression"
 )
 }
 \arguments{
@@ -141,10 +142,12 @@ Default is \code{"symbol"}.}
 
 \item{title_up, title_down}{Character or \code{NULL}. Titles centred above
 the right and left shaded regions beyond \code{lfc_threshold}, for
-example the group names \code{"GBM"} and \code{"control"}. A title
-is shown only when its region is in the x-axis range. A title too long
-for its region wraps at spaces, underscores, dots, slashes or hyphens
-(see \code{title_wrap}). Default is \code{NULL} (no titles).}
+example the group names \code{"GBM"} and \code{"control"}. When a
+region is outside the x-axis range (no gene passes the threshold on
+that side, or \code{xlim} stops short of it), its title is centred
+above that half of the plot instead. A title too long for its place
+wraps at spaces, underscores, dots, slashes or hyphens (see
+\code{title_wrap}). Default is \code{NULL} (no titles).}
 
 \item{title_wrap}{Number of title characters that fit across the whole
 panel, or \code{NULL} not to wrap. Each title wraps to the share of
@@ -158,6 +161,12 @@ titles. Every other text of the figure is sized with it: the plot
 title, the group titles (\code{title_up}, \code{title_down}), the zone
 counts and, unless \code{label_size} is given, the gene labels all grow
 or shrink by \code{base_size / 13}. Default is \code{13}.}
+
+\item{size_title}{Character or expression. Title of the point-size
+legend, shown when \code{baseMean_col} is present: for example
+\code{"Mean normalized count"}. Its keys are the means themselves
+(10, 100, 1,000), while point sizes follow \code{log10(baseMean + 1)}.
+Default is \code{"Mean expression"}.}
 }
 \value{
 A \code{ggplot} object (invisibly). The plot is drawn as a side

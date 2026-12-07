@@ -71,16 +71,23 @@
 #' @param title Character. Plot title. Default is \code{"Volcano Plot"}.
 #' @param title_up,title_down Character or \code{NULL}. Titles centred above
 #'   the right and left shaded regions beyond \code{lfc_threshold}, for
-#'   example the group names \code{"GBM"} and \code{"control"}. A title
-#'   is shown only when its region is in the x-axis range. A title too long
-#'   for its region wraps at spaces, underscores, dots, slashes or hyphens
-#'   (see \code{title_wrap}). Default is \code{NULL} (no titles).
+#'   example the group names \code{"GBM"} and \code{"control"}. When a
+#'   region is outside the x-axis range (no gene passes the threshold on
+#'   that side, or \code{xlim} stops short of it), its title is centred
+#'   above that half of the plot instead. A title too long for its place
+#'   wraps at spaces, underscores, dots, slashes or hyphens (see
+#'   \code{title_wrap}). Default is \code{NULL} (no titles).
 #' @param title_wrap Number of title characters that fit across the whole
 #'   panel, or \code{NULL} not to wrap. Each title wraps to the share of
 #'   this width taken by its shaded region (at least 12 characters).
 #'   Default is \code{50}, about right for a plot 7 to 8 inches wide at the
 #'   default \code{base_size}; larger text wraps sooner (the width is divided
 #'   by \code{base_size / 13}).
+#' @param size_title Character or expression. Title of the point-size
+#'   legend, shown when \code{baseMean_col} is present: for example
+#'   \code{"Mean normalized count"}. Its keys are the means themselves
+#'   (10, 100, 1,000), while point sizes follow \code{log10(baseMean + 1)}.
+#'   Default is \code{"Mean expression"}.
 #' @param base_size Numeric. Size in points of the axis numbers and axis
 #'   titles. Every other text of the figure is sized with it: the plot
 #'   title, the group titles (\code{title_up}, \code{title_down}), the zone
@@ -161,7 +168,8 @@ vizVolcano <- function(
   title_up = NULL,
   title_down = NULL,
   title_wrap = 50,
-  base_size = 13
+  base_size = 13,
+  size_title = "Mean expression"
 ) {
   # ── Check that ggplot2 is available ────────────────────────────────────────
   if (!requireNamespace("ggplot2", quietly = TRUE)) {
@@ -385,8 +393,10 @@ vizVolcano <- function(
     ggplot2::scale_color_manual(values = color_map, guide = "none") +
     (if (has_basemean) {
       ggplot2::scale_size_continuous(
-        name = bquote(log[10]("MeanExpression")),
-        range = c(0.15, 3)
+        name = size_title,
+        range = c(0.15, 3),
+        breaks = .count_breaks,
+        labels = .count_labels
       )
     } else {
       NULL
@@ -430,14 +440,18 @@ vizVolcano <- function(
 
   # Titles over the visible high-change regions, not over whole halves,
   # wrapped to the width of their region so they don't run into each other.
+  # A region off the x axis puts its title over its half of the plot.
   titles <- list(title_down, title_up)
   high_zones <- c(1L, 4L)
-  visible <- lengths(titles) > 0L & visible_zones[high_zones]
+  high <- visible_zones[high_zones]
+  side_left <- ifelse(high, zone_left[high_zones], c(x_left, max(0, x_left)))
+  side_right <- ifelse(high, zone_right[high_zones], c(min(0, x_right), x_right))
+  visible <- lengths(titles) > 0L & side_left < side_right
   if (any(visible)) {
-    zones <- high_zones[visible]
+    centres <- ((side_left + side_right) / 2)[visible]
     labels <- unlist(titles[visible], use.names = FALSE)
     if (!is.null(title_wrap)) {
-      share <- (zone_right[zones] - zone_left[zones]) / (x_right - x_left)
+      share <- ((side_right - side_left) / (x_right - x_left))[visible]
       labels <- mapply(.wrap_title, labels,
                        pmax(12L, floor(title_wrap / text_scale * share)),
                        USE.NAMES = FALSE)
@@ -454,7 +468,7 @@ vizVolcano <- function(
     p <- p +
       ggplot2::annotate(
         "text",
-        x = zone_centres[zones],
+        x = centres,
         y = Inf,
         label = labels,
         vjust = -0.8 * 0.72 * title_size / heights,

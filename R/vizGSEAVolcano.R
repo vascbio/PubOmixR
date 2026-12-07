@@ -40,6 +40,10 @@
 #' @param point_alpha Numeric. Alpha transparency for the volcano points. Default is \code{0.7}.
 #' @param label_size Numeric. Text size for gene labels. Default is \code{4}.
 #' @param title Character. Plot title for the volcano plot. Default is \code{"GSEA Volcano Plot"}.
+#' @param size_title Character or expression. Title of the point-size
+#'   legend, shown when \code{baseMean_col} is present. Its keys are the
+#'   means themselves (10, 100, 1,000), while point sizes follow
+#'   \code{log10(baseMean + 1)}. Default is \code{"Mean expression"}.
 #'
 #' @return A \code{ggplot} object containing the combined plot.
 #'
@@ -65,7 +69,8 @@ vizGSEAVolcano <- function(
   point_size = 1.2,
   point_alpha = 0.7,
   label_size = 4,
-  title = "GSEA Volcano Plot"
+  title = "GSEA Volcano Plot",
+  size_title = "Mean expression"
 ) {
   # ── Check required packages ──────────────────────────────────────────────────
   if (!requireNamespace("ggplot2", quietly = TRUE)) {
@@ -351,8 +356,10 @@ vizGSEAVolcano <- function(
   if (has_basemean) {
     p_volc <- p_volc +
       ggplot2::scale_size_continuous(
-        name = bquote(log[10]("MeanExpression")),
-        range = c(0.15, 3)
+        name = size_title,
+        range = c(0.15, 3),
+        breaks = .count_breaks,
+        labels = .count_labels
       ) +
       ggplot2::guides(
         size = ggplot2::guide_legend(

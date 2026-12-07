@@ -56,11 +56,9 @@ test_that("volcano limits are symmetric and titles centre over the shaded region
   plain <- ggplot2::ggplot_build(draw())
   expect_length(headings_of(plain), 0)
 
+  # No gene passes the threshold: each title over its half (0.3.1).
   de$log2FoldChange <- -de$log2FoldChange / 10
-  narrow <- ggplot2::ggplot_build(draw(title_down = down, title_up = up))
-  expect_equal(narrow$layout$panel_params[[1]]$x.range, c(-0.66, 0.66))
-  expect_false(any(vapply(narrow$data, function(layer) length(layer$label) > 0,
-                          logical(1))))
+  check(draw(title_down = down, title_up = up), c(-0.66, 0.66), c(down, up), c(-0.33, 0.33))
 })
 
 test_that("advanced GSEA plot uses embedded custom pathway definitions", {

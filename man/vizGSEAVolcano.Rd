@@ -24,7 +24,8 @@ vizGSEAVolcano(
   point_size = 1.2,
   point_alpha = 0.7,
   label_size = 4,
-  title = "GSEA Volcano Plot"
+  title = "GSEA Volcano Plot",
+  size_title = "Mean expression"
 )
 }
 \arguments{
@@ -82,6 +83,11 @@ or an L-shaped axis border when \code{FALSE}. Default is \code{TRUE}.}
 \item{label_size}{Numeric. Text size for gene labels. Default is \code{4}.}
 
 \item{title}{Character. Plot title for the volcano plot. Default is \code{"GSEA Volcano Plot"}.}
+
+\item{size_title}{Character or expression. Title of the point-size
+legend, shown when \code{baseMean_col} is present. Its keys are the
+means themselves (10, 100, 1,000), while point sizes follow
+\code{log10(baseMean + 1)}. Default is \code{"Mean expression"}.}
 }
 \value{
 A \code{ggplot} object containing the combined plot.

@@ -1,3 +1,20 @@
+# PubOmixR 0.3.1
+
+* Log-scaled colour bars (`vizEnrichment()`'s dot plot, and its GSEA bar
+  and ridge plots) never label two ticks the same. Their ticks are the
+  powers of ten inside the range when there are two or more, else steps
+  of 1, 2, 3, 5 and 7 times a power of ten, labelled 10^e or m x 10^e.
+  Before, every tick read 10^floor(log10(x)), so 3e-4 and 1e-4 both read
+  10^-4.
+* `vizVolcano()` puts a group's title (`title_up`, `title_down`) above its
+  half of the plot when its shaded region beyond `lfc_threshold` is off
+  the x axis, for example when no gene passes the threshold on that side.
+  Before, the title was left out.
+* `vizVolcano()` and `vizGSEAVolcano()` take `size_title`, the title of
+  the point-size legend (default `"Mean expression"`, was
+  `log10(MeanExpression)`). Its keys are now the means themselves (10,
+  100, 1,000); point sizes still follow `log10(baseMean + 1)`.
+
 # PubOmixR 0.3.0
 
 * `vizVolcano()` and `vizEnrichment()` take `base_size` (default 13), which
