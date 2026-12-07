@@ -1,6 +1,19 @@
 .change_colours <- c(up = "#E41A1C", down = "#1F78B4", unchanged = "grey70",
                      up_low = "#FB9A99", down_low = "#A6CEE3")
 
+# The light shade of an up or down colour, for gradients: the package's own
+# light shade when the colour is the package's default for that side,
+# otherwise the colour mixed with 45% white.
+.light_shade <- function(colour, side = c("up", "down")) {
+  side <- match.arg(side)
+  rgb <- grDevices::col2rgb(colour, alpha = TRUE)[, 1]
+  if (all(rgb == grDevices::col2rgb(.change_colours[[side]], alpha = TRUE)[, 1])) {
+    return(.change_colours[[paste0(side, "_low")]])
+  }
+  mixed <- round(rgb[1:3] + 0.45 * (255 - rgb[1:3]))
+  grDevices::rgb(mixed[1], mixed[2], mixed[3], maxColorValue = 255)
+}
+
 #' PubOmixR colours for groups, changes or a gradient
 #'
 #' @param type One of `"groups"`, `"change"` or `"continuous"`.

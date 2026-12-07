@@ -14,6 +14,15 @@ theme_pubomixr <- function(base_size = 13, base_family = "") {
   .pubomixr_theme(base_size = base_size, base_family = base_family)
 }
 
+# How many times larger than the default 13 points the text of a figure is.
+.text_scale <- function(base_size) {
+  if (!is.numeric(base_size) || length(base_size) != 1L || !is.finite(base_size) ||
+      base_size <= 0) {
+    stop("'base_size' must be a positive number.", call. = FALSE)
+  }
+  base_size / 13
+}
+
 .pubomixr_theme <- function(base_size = 13, base_family = "", border_width = 0.2,
                             full_border = TRUE, legend_position = "bottom") {
   line <- ggplot2::element_line(colour = "black", linewidth = border_width)

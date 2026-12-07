@@ -94,6 +94,22 @@
 #' @param top_n_labels_down Integer or \code{NULL}. Specific number of top
 #'   negative NES terms to label in the GSEA volcano plot. If provided, overrides
 #'   the negative/down value in \code{top_n_labels}. Default \code{NULL}.
+#' @param base_size Numeric. Size in points of the axis numbers and axis
+#'   titles. Every other text of the figure is sized with it: titles,
+#'   legends and the term names and labels next to the bars, ridges and
+#'   points all grow or shrink by \code{base_size / 13}. Default \code{13}.
+#' @param col_up,col_down Character. Colours for up-regulated (positive NES)
+#'   and down-regulated (negative NES) terms: the ORA dot plot panels, the
+#'   ORA bar plot's bars and the GSEA volcano plot's significant points. In
+#'   the GSEA bar and ridge plots they are the ends of the p-value gradient,
+#'   with \code{col_up} for the most significant terms; the gradient passes
+#'   through a light shade of each colour (the colour mixed with 45% white,
+#'   or the package's own light shade for its default colours). Defaults are
+#'   \code{pubomixr_palette("change")[["up"]]} (\code{"#E41A1C"}) and
+#'   \code{pubomixr_palette("change")[["down"]]} (\code{"#1F78B4"}).
+#' @param col_ns Character. Colour for terms that are not significant in
+#'   the GSEA volcano plot. Default
+#'   \code{pubomixr_palette("change")[["unchanged"]]} (\code{"grey70"}).
 #' @param ... Additional graphical arguments passed to underlying geoms.
 #' @return A \code{ggplot} object (or a \code{patchwork} object for ORA dot
 #'   plots).
@@ -110,6 +126,10 @@
 #'               label_terms = c("Immune response"))
 #' vizEnrichment(res_gsea, type = "ridge", showCategory = 10)
 #' vizEnrichment(res_gsea, type = "bar", showCategory = 10)
+#'
+#' # Larger text and other colours for up and down
+#' vizEnrichment(res_ora, type = "dot", base_size = 18,
+#'               col_up = "#D55E00", col_down = "#0072B2")
 #' }
 #'
 #' @export
@@ -136,9 +156,14 @@ vizEnrichment <- function(
   top_n_labels_up = NULL,
   top_n_labels_down = NULL,
   p_cutoff = NULL,
+  base_size = 13,
+  col_up = pubomixr_palette("change")[["up"]],
+  col_down = pubomixr_palette("change")[["down"]],
+  col_ns = pubomixr_palette("change")[["unchanged"]],
   ...
 ) {
   pvalue_type <- match.arg(pvalue_type)
+  .text_scale(base_size)
   if (is.null(p_cutoff)) {
     p_cutoff <- if (is.list(res) && is.numeric(res$p_cutoff)) res$p_cutoff else 0.05
   }
@@ -184,6 +209,10 @@ vizEnrichment <- function(
         xlim = xlim,
         ylim = ylim,
         title = title,
+        base_size = base_size,
+        col_up = col_up,
+        col_down = col_down,
+        col_ns = col_ns,
         ...
       ))
     } else if (type == "ridge") {
@@ -201,6 +230,9 @@ vizEnrichment <- function(
         xlim = xlim,
         ylim = ylim,
         title = title,
+        base_size = base_size,
+        col_up = col_up,
+        col_down = col_down,
         ...
       ))
     } else if (type == "bar") {
@@ -218,6 +250,9 @@ vizEnrichment <- function(
         xlim = xlim,
         ylim = ylim,
         title = title,
+        base_size = base_size,
+        col_up = col_up,
+        col_down = col_down,
         ...
       ))
     }
@@ -267,6 +302,9 @@ vizEnrichment <- function(
         xlim = xlim,
         ylim = ylim,
         title = title,
+        base_size = base_size,
+        col_up = col_up,
+        col_down = col_down,
         ...
       ))
     } else if (type == "dot") {
@@ -287,6 +325,9 @@ vizEnrichment <- function(
         height = height,
         xlim = xlim,
         ylim = ylim,
+        base_size = base_size,
+        col_up = col_up,
+        col_down = col_down,
         ...
       ))
     }
@@ -488,10 +529,10 @@ vizEnrichment <- function(
   })
 }
 
-.theme_enrichment <- function(border_width = 0.2, full_border = TRUE) {
-  .pubomixr_theme(border_width = border_width, full_border = full_border,
-                  legend_position = "right") +
-    ggplot2::theme(axis.title = ggplot2::element_text(size = 13, colour = "black"))
+.theme_enrichment <- function(border_width = 0.2, full_border = TRUE, base_size = 13) {
+  .pubomixr_theme(base_size = base_size, border_width = border_width,
+                  full_border = full_border, legend_position = "right") +
+    ggplot2::theme(axis.title = ggplot2::element_text(size = base_size, colour = "black"))
 }
 
 
@@ -513,8 +554,12 @@ vizEnrichment <- function(
   xlim = NULL,
   ylim = NULL,
   title = NULL,
+  base_size = 13,
+  col_up = .change_colours[["up"]],
+  col_down = .change_colours[["down"]],
   ...
 ) {
+  text_scale <- .text_scale(base_size)
   pv_col <- if (pvalue_type == "pvalue") "pval" else "padj"
   pv_axis_label <- if (pvalue_type == "pvalue") expression(-log[10] ~ italic("P-value")) else expression(-log[10] ~ italic(FDR))
   n_cats <- .parse_show_category(n, showCategory_up = showCategory_up, showCategory_down = showCategory_down)
@@ -577,10 +622,10 @@ vizEnrichment <- function(
     ggplot2::geom_col(width = 0.7) +
     ggplot2::geom_text(
       ggplot2::aes(x = nudge, label = term_name, hjust = hjust),
-      size = 3.5,
+      size = 3.5 * text_scale,
       color = "black"
     ) +
-    scale_fill_pubomixr("change", guide = "none") +
+    ggplot2::scale_fill_manual(values = c(Up = col_up, Down = col_down), guide = "none") +
     ggplot2::labs(
       title = title,
       x = pv_axis_label,
@@ -590,7 +635,8 @@ vizEnrichment <- function(
       limits = limits_x,
       labels = function(x) abs(round(x, 1))
     ) +
-    .theme_enrichment(border_width = border_width, full_border = full_border) +
+    .theme_enrichment(border_width = border_width, full_border = full_border,
+                      base_size = base_size) +
     ggplot2::theme(
       axis.text.y = ggplot2::element_blank(),
       axis.ticks.y = ggplot2::element_blank()
@@ -620,8 +666,12 @@ vizEnrichment <- function(
   height = 4,
   xlim = NULL,
   ylim = NULL,
+  base_size = 13,
+  col_up = .change_colours[["up"]],
+  col_down = .change_colours[["down"]],
   ...
 ) {
+  text_scale <- .text_scale(base_size)
   pv_col <- if (pvalue_type == "pvalue") "pval" else "padj"
   pv_label <- if (pvalue_type == "pvalue") expression(italic("P-value")) else expression(italic("FDR"))
   if (!requireNamespace("patchwork", quietly = TRUE)) {
@@ -650,7 +700,8 @@ vizEnrichment <- function(
   .make_panel <- function(df, panel_title, color) {
     if (is.null(df) || nrow(df) == 0) {
       return(
-        ggplot2::ggplot() + ggplot2::theme_void() + ggplot2::ggtitle(panel_title)
+        ggplot2::ggplot() + ggplot2::theme_void(base_size = 11 * text_scale) +
+          ggplot2::ggtitle(panel_title)
       )
     }
 
@@ -684,7 +735,8 @@ vizEnrichment <- function(
       ) +
       ggplot2::labs(x = "Gene Ratio", y = NULL, title = panel_title) +
       ggplot2::scale_x_continuous(expand = ggplot2::expansion(mult = c(0.12, 0.15))) +
-      .theme_enrichment(border_width = border_width, full_border = full_border) +
+      .theme_enrichment(border_width = border_width, full_border = full_border,
+                        base_size = base_size) +
       ggplot2::theme(
         plot.title = ggplot2::element_text(hjust = 0.5)
       )
@@ -694,15 +746,19 @@ vizEnrichment <- function(
     p
   }
 
-  p_up <- .make_panel(up_top, title_up, .change_colours[["up"]])
-  p_dn <- .make_panel(dn_top, title_down, .change_colours[["down"]])
+  p_up <- .make_panel(up_top, title_up, col_up)
+  p_dn <- .make_panel(dn_top, title_down, col_down)
 
   # Combine using patchwork; store intended dimensions as attributes
   p_combined <- p_up + p_dn + patchwork::plot_layout(ncol = 2)
   if (!is.null(title) && length(title) == 1) {
+    # patchwork draws this title with the current default theme, whose
+    # titles are 1.2 times its text size.
     p_combined <- p_combined + patchwork::plot_annotation(
       title = title,
-      theme = ggplot2::theme(plot.title = ggplot2::element_text(hjust = 0.5))
+      theme = ggplot2::theme(
+        plot.title = ggplot2::element_text(hjust = 0.5, size = ggplot2::rel(1.2 * text_scale))
+      )
     )
   }
   attr(p_combined, "width") <- width
@@ -729,8 +785,13 @@ vizEnrichment <- function(
   xlim = NULL,
   ylim = NULL,
   title = NULL,
+  base_size = 13,
+  col_up = .change_colours[["up"]],
+  col_down = .change_colours[["down"]],
+  col_ns = .change_colours[["unchanged"]],
   ...
 ) {
+  text_scale <- .text_scale(base_size)
   pv_col <- if (pvalue_type == "pvalue") "pval" else "padj"
   pv_axis_label <- if (pvalue_type == "pvalue") expression(-log[10] ~ italic("P-value")) else expression(-log[10] ~ italic(FDR))
   if (is.null(df) || nrow(df) == 0) {
@@ -770,9 +831,9 @@ vizEnrichment <- function(
   )
 
   sig_colors <- c(
-    "Significant (Positive)" = .change_colours[["up"]],
-    "Significant (Negative)" = .change_colours[["down"]],
-    "Not Significant" = .change_colours[["unchanged"]]
+    "Significant (Positive)" = col_up,
+    "Significant (Negative)" = col_down,
+    "Not Significant" = col_ns
   )
 
   # Identify terms to label (rank by the selected p-value type)
@@ -833,7 +894,7 @@ vizEnrichment <- function(
     ) +
     ggrepel::geom_text_repel(
       ggplot2::aes(label = label, color = sig),
-      size = 3.5,
+      size = 3.5 * text_scale,
       nudge_y = nudge_val,
       vjust = 0,
       max.overlaps = 20,
@@ -848,11 +909,12 @@ vizEnrichment <- function(
       x = "Normalized Enrichment Score",
       y = pv_axis_label
     ) +
-    .theme_enrichment(border_width = border_width, full_border = full_border) +
+    .theme_enrichment(border_width = border_width, full_border = full_border,
+                      base_size = base_size) +
     ggplot2::theme(
       legend.position = "bottom",
-      legend.title = ggplot2::element_text(size = 12),
-      legend.text = ggplot2::element_text(size = 11)
+      legend.title = ggplot2::element_text(size = 12 * text_scale),
+      legend.text = ggplot2::element_text(size = 11 * text_scale)
     )
 
   if (!is.null(xlim)) {
@@ -879,8 +941,12 @@ vizEnrichment <- function(
   xlim = NULL,
   ylim = NULL,
   title = NULL,
+  base_size = 13,
+  col_up = .change_colours[["up"]],
+  col_down = .change_colours[["down"]],
   ...
 ) {
+  text_scale <- .text_scale(base_size)
   pv_col <- if (pvalue_type == "pvalue") "pval" else "padj"
   pv_label <- if (pvalue_type == "pvalue") expression(italic("P-value")) else expression(italic("FDR"))
   if (is.null(df) || nrow(df) == 0) {
@@ -945,11 +1011,12 @@ vizEnrichment <- function(
     ggplot2::geom_col(width = 0.7, color = "black", linewidth = 0.2) +
     ggplot2::geom_text(
       ggplot2::aes(x = text_x, label = term_name, hjust = hjust),
-      size = 3.5,
+      size = 3.5 * text_scale,
       color = "black"
     ) +
     ggplot2::scale_fill_gradientn(
-      colors = rev(pubomixr_palette("continuous"))[-3L],
+      colors = c(col_up, .light_shade(col_up, "up"),
+                 .light_shade(col_down, "down"), col_down),
       name = pv_label,
       trans = "log10",
       labels = .sci_label_expr,
@@ -963,7 +1030,8 @@ vizEnrichment <- function(
     ggplot2::scale_x_continuous(
       limits = limits_x
     ) +
-    .theme_enrichment(border_width = border_width, full_border = full_border) +
+    .theme_enrichment(border_width = border_width, full_border = full_border,
+                      base_size = base_size) +
     ggplot2::theme(
       axis.text.y = ggplot2::element_blank(),
       axis.ticks.y = ggplot2::element_blank(),
@@ -992,8 +1060,12 @@ vizEnrichment <- function(
   xlim = NULL,
   ylim = NULL,
   title = NULL,
+  base_size = 13,
+  col_up = .change_colours[["up"]],
+  col_down = .change_colours[["down"]],
   ...
 ) {
+  text_scale <- .text_scale(base_size)
   pv_col <- if (pvalue_type == "pvalue") "pval" else "padj"
   pv_label <- if (pvalue_type == "pvalue") expression(italic("P-value")) else expression(italic("FDR"))
   if (!requireNamespace("ggridges", quietly = TRUE)) {
@@ -1122,12 +1194,13 @@ vizEnrichment <- function(
     ggplot2::geom_text(
       data = label_df,
       ggplot2::aes(x = text_x, y = y_pos, label = term_name, hjust = hjust),
-      size = 3.5,
+      size = 3.5 * text_scale,
       color = "black",
       inherit.aes = FALSE
     ) +
     ggplot2::scale_fill_gradientn(
-      colors = rev(pubomixr_palette("continuous")),
+      colors = c(col_up, .light_shade(col_up, "up"), "white",
+                 .light_shade(col_down, "down"), col_down),
       name = pv_label,
       trans = "log10",
       labels = .sci_label_expr,
@@ -1140,7 +1213,8 @@ vizEnrichment <- function(
       x = bquote(log[2] * "(Fold Change)"),
       y = NULL
     ) +
-    .theme_enrichment(border_width = border_width, full_border = full_border) +
+    .theme_enrichment(border_width = border_width, full_border = full_border,
+                      base_size = base_size) +
     ggplot2::theme(
       axis.text.y = ggplot2::element_blank(),
       axis.ticks.y = ggplot2::element_blank(),

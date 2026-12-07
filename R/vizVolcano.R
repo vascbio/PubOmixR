@@ -55,8 +55,11 @@
 #'   1 = top). Default is \code{0.95}.
 #' @param shade_alpha Numeric. Alpha transparency for the zone background
 #'   shading (0 = invisible, 1 = opaque). Default is \code{0.04}.
-#' @param label_size Numeric. Font size for gene labels when \code{label_genes}
-#'   is used, or when \code{top_n_labels > 0}. Default is \code{3}.
+#' @param label_size Numeric or \code{NULL}. Size of the gene labels (in
+#'   millimetres, as for \code{ggplot2::geom_text()}) when \code{label_genes}
+#'   is used, or when \code{top_n_labels > 0}. Default \code{NULL} sizes them
+#'   with the rest of the text: \code{4 * base_size / 13}, that is \code{4}
+#'   at the default \code{base_size}.
 #' @param full_border Logical. If \code{TRUE}, use a fully closed box border.
 #'   If \code{FALSE}, use half open (L-shaped) border. Default is \code{TRUE}.
 #' @param top_n_labels Integer. Number of most significant genes (by padj) to
@@ -75,7 +78,14 @@
 #' @param title_wrap Number of title characters that fit across the whole
 #'   panel, or \code{NULL} not to wrap. Each title wraps to the share of
 #'   this width taken by its shaded region (at least 12 characters).
-#'   Default is \code{50}, about right for a plot 7 to 8 inches wide.
+#'   Default is \code{50}, about right for a plot 7 to 8 inches wide at the
+#'   default \code{base_size}; larger text wraps sooner (the width is divided
+#'   by \code{base_size / 13}).
+#' @param base_size Numeric. Size in points of the axis numbers and axis
+#'   titles. Every other text of the figure is sized with it: the plot
+#'   title, the group titles (\code{title_up}, \code{title_down}), the zone
+#'   counts and, unless \code{label_size} is given, the gene labels all grow
+#'   or shrink by \code{base_size / 13}. Default is \code{13}.
 #' @param xlab Character or expression. X-axis label. Default is
 #'   \code{"log2(Fold Change)"}.
 #' @param ylab Expression or character. Y-axis label. Default uses
@@ -136,7 +146,7 @@ vizVolcano <- function(
   border_width = 0.2,
   count_y_position = 0.95,
   shade_alpha = 0.04,
-  label_size = 4,
+  label_size = NULL,
   full_border = TRUE,
   top_n_labels = 10,
   show_low_counts = FALSE,
@@ -150,7 +160,8 @@ vizVolcano <- function(
   gene_col = "symbol",
   title_up = NULL,
   title_down = NULL,
-  title_wrap = 50
+  title_wrap = 50,
+  base_size = 13
 ) {
   # ── Check that ggplot2 is available ────────────────────────────────────────
   if (!requireNamespace("ggplot2", quietly = TRUE)) {
@@ -173,6 +184,12 @@ vizVolcano <- function(
       paste(missing_cols, collapse = ", "),
       ". Specify the correct column names via 'lfc_col' and 'padj_col'."
     )
+  }
+
+  # Every text of the figure grows or shrinks with base_size.
+  text_scale <- .text_scale(base_size)
+  if (is.null(label_size)) {
+    label_size <- 4 * text_scale
   }
 
   # ── Prepare data ──────────────────────────────────────────────────────────
@@ -400,7 +417,7 @@ vizVolcano <- function(
       y = count_labels$y,
       label = count_labels$label,
       color = count_labels$col,
-      size = 4.5,
+      size = 4.5 * text_scale,
       fontface = "bold"
     ) +
     ggplot2::labs(
@@ -408,7 +425,8 @@ vizVolcano <- function(
       x = xlab,
       y = ylab
     ) +
-    .pubomixr_theme(border_width = border_width, full_border = full_border)
+    .pubomixr_theme(base_size = base_size, border_width = border_width,
+                    full_border = full_border)
 
   # Titles over the visible high-change regions, not over whole halves,
   # wrapped to the width of their region so they don't run into each other.
@@ -420,13 +438,14 @@ vizVolcano <- function(
     labels <- unlist(titles[visible], use.names = FALSE)
     if (!is.null(title_wrap)) {
       share <- (zone_right[zones] - zone_left[zones]) / (x_right - x_left)
-      labels <- mapply(.wrap_title, labels, pmax(12L, floor(title_wrap * share)),
+      labels <- mapply(.wrap_title, labels,
+                       pmax(12L, floor(title_wrap / text_scale * share)),
                        USE.NAMES = FALSE)
     }
     lines <- lengths(strsplit(labels, "\n", fixed = TRUE))
     # The size of a plot title. Grid sets lines 1.2 font sizes apart and
     # a line of Helvetica rises about 0.72 of one.
-    title_size <- 13 * 1.2
+    title_size <- base_size * 1.2
     line_gap <- title_size * 1.2
     heights <- 0.72 * title_size + (lines - 1L) * line_gap
     extra <- (max(lines) - 1L) * line_gap
@@ -443,8 +462,12 @@ vizVolcano <- function(
         size = title_size / ggplot2::.pt
       ) +
       ggplot2::theme(
-        plot.title = ggplot2::element_text(hjust = 0.5, margin = ggplot2::margin(b = 26 + extra)),
-        plot.margin = ggplot2::margin(t = if (is.null(title)) 30 + extra else 6, r = 6, b = 6, l = 6)
+        plot.title = ggplot2::element_text(
+          hjust = 0.5, margin = ggplot2::margin(b = 26 * text_scale + extra)
+        ),
+        plot.margin = ggplot2::margin(
+          t = if (is.null(title)) 30 * text_scale + extra else 6, r = 6, b = 6, l = 6
+        )
       )
   }
 

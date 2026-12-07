@@ -27,6 +27,10 @@ vizEnrichment(
   top_n_labels_up = NULL,
   top_n_labels_down = NULL,
   p_cutoff = NULL,
+  base_size = 13,
+  col_up = pubomixr_palette("change")[["up"]],
+  col_down = pubomixr_palette("change")[["down"]],
+  col_ns = pubomixr_palette("change")[["unchanged"]],
   ...
 )
 }
@@ -112,6 +116,25 @@ the negative/down value in \code{top_n_labels}. Default \code{NULL}.}
 plot, drawn in the ridge and bar plots). Default \code{NULL} uses the
 cutoff \code{runEnrichment()} used (\code{res$p_cutoff}), else 0.05.}
 
+\item{base_size}{Numeric. Size in points of the axis numbers and axis
+titles. Every other text of the figure is sized with it: titles,
+legends and the term names and labels next to the bars, ridges and
+points all grow or shrink by \code{base_size / 13}. Default \code{13}.}
+
+\item{col_up, col_down}{Character. Colours for up-regulated (positive NES)
+and down-regulated (negative NES) terms: the ORA dot plot panels, the
+ORA bar plot's bars and the GSEA volcano plot's significant points. In
+the GSEA bar and ridge plots they are the ends of the p-value gradient,
+with \code{col_up} for the most significant terms; the gradient passes
+through a light shade of each colour (the colour mixed with 45\% white,
+or the package's own light shade for its default colours). Defaults are
+\code{pubomixr_palette("change")[["up"]]} (\code{"#E41A1C"}) and
+\code{pubomixr_palette("change")[["down"]]} (\code{"#1F78B4"}).}
+
+\item{col_ns}{Character. Colour for terms that are not significant in
+the GSEA volcano plot. Default
+\code{pubomixr_palette("change")[["unchanged"]]} (\code{"grey70"}).}
+
 \item{...}{Additional graphical arguments passed to underlying geoms.}
 }
 \value{
@@ -170,6 +193,10 @@ vizEnrichment(res_gsea, type = "volcano", top_n_labels = 3,
               label_terms = c("Immune response"))
 vizEnrichment(res_gsea, type = "ridge", showCategory = 10)
 vizEnrichment(res_gsea, type = "bar", showCategory = 10)
+
+# Larger text and other colours for up and down
+vizEnrichment(res_ora, type = "dot", base_size = 18,
+              col_up = "#D55E00", col_down = "#0072B2")
 }
 
 }

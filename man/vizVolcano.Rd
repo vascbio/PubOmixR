@@ -21,7 +21,7 @@ vizVolcano(
   border_width = 0.2,
   count_y_position = 0.95,
   shade_alpha = 0.04,
-  label_size = 4,
+  label_size = NULL,
   full_border = TRUE,
   top_n_labels = 10,
   show_low_counts = FALSE,
@@ -35,7 +35,8 @@ vizVolcano(
   gene_col = "symbol",
   title_up = NULL,
   title_down = NULL,
-  title_wrap = 50
+  title_wrap = 50,
+  base_size = 13
 )
 }
 \arguments{
@@ -95,8 +96,11 @@ zone count labels as a fraction of the y-axis range (0 = bottom,
 \item{shade_alpha}{Numeric. Alpha transparency for the zone background
 shading (0 = invisible, 1 = opaque). Default is \code{0.04}.}
 
-\item{label_size}{Numeric. Font size for gene labels when \code{label_genes}
-is used, or when \code{top_n_labels > 0}. Default is \code{3}.}
+\item{label_size}{Numeric or \code{NULL}. Size of the gene labels (in
+millimetres, as for \code{ggplot2::geom_text()}) when \code{label_genes}
+is used, or when \code{top_n_labels > 0}. Default \code{NULL} sizes them
+with the rest of the text: \code{4 * base_size / 13}, that is \code{4}
+at the default \code{base_size}.}
 
 \item{full_border}{Logical. If \code{TRUE}, use a fully closed box border.
 If \code{FALSE}, use half open (L-shaped) border. Default is \code{TRUE}.}
@@ -145,7 +149,15 @@ for its region wraps at spaces, underscores, dots, slashes or hyphens
 \item{title_wrap}{Number of title characters that fit across the whole
 panel, or \code{NULL} not to wrap. Each title wraps to the share of
 this width taken by its shaded region (at least 12 characters).
-Default is \code{50}, about right for a plot 7 to 8 inches wide.}
+Default is \code{50}, about right for a plot 7 to 8 inches wide at the
+default \code{base_size}; larger text wraps sooner (the width is divided
+by \code{base_size / 13}).}
+
+\item{base_size}{Numeric. Size in points of the axis numbers and axis
+titles. Every other text of the figure is sized with it: the plot
+title, the group titles (\code{title_up}, \code{title_down}), the zone
+counts and, unless \code{label_size} is given, the gene labels all grow
+or shrink by \code{base_size / 13}. Default is \code{13}.}
 }
 \value{
 A \code{ggplot} object (invisibly). The plot is drawn as a side
