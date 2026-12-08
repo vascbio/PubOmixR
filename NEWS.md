@@ -1,3 +1,10 @@
+# PubOmixR 0.3.2
+
+* The up and down gene counts on the volcano plots are written in plain
+  type, not bold: `vizVolcano()`'s count in each zone and
+  `vizGSEAVolcano()`'s counts at the top. Their colours and sizes are
+  unchanged.
+
 # PubOmixR 0.3.1
 
 * Log-scaled colour bars (`vizEnrichment()`'s dot plot, and its GSEA bar

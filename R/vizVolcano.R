@@ -420,7 +420,7 @@ vizVolcano <- function(
       color = "grey40",
       linewidth = 0.5
     ) +
-    # Zone count annotations
+    # Zone count annotations, in plain type
     ggplot2::annotate(
       "text",
       x = count_labels$x,
@@ -428,7 +428,7 @@ vizVolcano <- function(
       label = count_labels$label,
       color = count_labels$col,
       size = 4.5 * text_scale,
-      fontface = "bold"
+      fontface = "plain"
     ) +
     ggplot2::labs(
       title = title,

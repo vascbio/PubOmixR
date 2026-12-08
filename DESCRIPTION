@@ -1,6 +1,6 @@
 Package: PubOmixR
 Title: Publication-Quality Omics Visualization and Enrichment Analysis
-Version: 0.3.1
+Version: 0.3.2
 Authors@R: 
     person("Juanjose", email = "vascbiolab@gmail.com", role = c("aut", "cre"))
 Description: Parses and visualizes HOMER known motif discovery results and

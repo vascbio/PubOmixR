@@ -93,8 +93,10 @@ test_that("vizVolcano sizes every text with base_size", {
     suppressMessages(vizVolcano(.de_human(), top_n_labels = 3, label_arrows = TRUE,
                                 title_up = title_up, title_down = title_down, ...))
   }
+  # The zone counts: the text layer whose labels are all whole numbers.
   is_count <- function(layer) {
-    inherits(layer$geom, "GeomText") && identical(layer$aes_params$fontface, "bold")
+    inherits(layer$geom, "GeomText") && length(layer$aes_params$label) > 0L &&
+      all(grepl("^[0-9]+$", layer$aes_params$label))
   }
   is_heading <- function(layer) {
     inherits(layer$geom, "GeomText") && !is.null(layer$aes_params$lineheight)

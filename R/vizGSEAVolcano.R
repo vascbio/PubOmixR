@@ -513,7 +513,7 @@ vizGSEAVolcano <- function(
     ggplot2::geom_text(data = all_top_tokens,
                        ggplot2::aes(x = x, y = y, label = label),
                        color = all_top_tokens$color,
-                       hjust = 0.5, vjust = 1, size = 4.8, fontface = "bold", show.legend = FALSE)
+                       hjust = 0.5, vjust = 1, size = 4.8, fontface = "plain", show.legend = FALSE)
   
   p_volc <- p_volc + 
     ggplot2::scale_y_continuous(
