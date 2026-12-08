@@ -629,7 +629,9 @@ vizHomer <- function(
       pch = 16,
       legend_gp = gpar(col = pvalue_col),
       size = unit(lgd_sizes, "mm"),
-      background = "transparent"
+      background = "transparent",
+      # ComplexHeatmap's legend titles are bold unless told otherwise.
+      title_gp = gpar(fontsize = 10, fontface = "plain")
     )
     lgd_list <- list(lgd)
   }

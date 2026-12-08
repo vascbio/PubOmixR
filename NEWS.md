@@ -1,3 +1,14 @@
+# PubOmixR 0.3.3
+
+* No text in any figure is bold, since bold type is hard to place in a
+  paper:
+  * `vizGSEAVolcano()`'s pathway names and their NES and FDR labels are
+    plain (the FDR's digits and "FDR:" in italics, as before).
+  * `vizHomer()`'s legend title ("% Targets") is plain; ComplexHeatmap
+    makes legend titles bold unless told otherwise.
+* A new test draws every figure function into a PDF and fails if any
+  font used is bold, or if any function's code asks for bold type.
+
 # PubOmixR 0.3.2
 
 * The up and down gene counts on the volcano plots are written in plain

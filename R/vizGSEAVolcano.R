@@ -440,22 +440,23 @@ vizGSEAVolcano <- function(
   
   annot_df$label_left <- .to_sentence_case(annot_df$pathway)
   
-  # Format padj using plotmath for scientific notation and italics
+  # Format padj using plotmath for scientific notation and italics; no
+  # text in a figure is bold (0.3.3).
   format_padj_plotmath <- function(x) {
-    if (is.na(x)) return("bolditalic('NA')")
-    if (x == 0) return("bolditalic('0')")
+    if (is.na(x)) return("italic('NA')")
+    if (x == 0) return("italic('0')")
     if (x >= 0.001 & x <= 1) {
-      return(sprintf("bolditalic('%g')", signif(x, 2)))
+      return(sprintf("italic('%g')", signif(x, 2)))
     }
     s <- sprintf("%e", x)
     parts <- strsplit(s, "e")[[1]]
     base <- as.character(signif(as.numeric(parts[1]), 2))
     exp <- as.character(as.integer(parts[2]))
-    return(sprintf("bolditalic('%s') %%*%% bolditalic('10')^bolditalic('%s')", base, exp))
+    return(sprintf("italic('%s') %%*%% italic('10')^italic('%s')", base, exp))
   }
   
   annot_df$padj_math <- sapply(annot_df$padj, format_padj_plotmath)
-  annot_df$label_right <- sprintf("bold('NES: %.2f | ') ~ bolditalic('FDR: ') ~ %s", 
+  annot_df$label_right <- sprintf("'NES: %.2f | ' ~ italic('FDR: ') ~ %s", 
                                   annot_df$NES, annot_df$padj_math)
                                   
   min_lfc <- min(df_volcano[[lfc_col]], na.rm = TRUE)
@@ -464,10 +465,10 @@ vizGSEAVolcano <- function(
   p_volc <- p_volc +
     ggplot2::geom_text(data = annot_df,
                        ggplot2::aes(x = min_lfc, y = y_pos, label = label_left, color = pathway),
-                       hjust = 0, vjust = 0.5, size = 4, fontface = "bold", show.legend = FALSE) +
+                       hjust = 0, vjust = 0.5, size = 4, fontface = "plain", show.legend = FALSE) +
     ggplot2::geom_text(data = annot_df,
                        ggplot2::aes(x = max_lfc, y = y_pos, label = label_right, color = pathway),
-                       hjust = 1, vjust = 0.5, size = 4, fontface = "bold", show.legend = FALSE, parse = TRUE)
+                       hjust = 1, vjust = 0.5, size = 4, fontface = "plain", show.legend = FALSE, parse = TRUE)
   
   # Add up/down counts at the top of the volcano plot in one line (e.g. "65 | 12")
   x_mid_down_high <- (min_lfc + (-lfc_threshold)) / 2
