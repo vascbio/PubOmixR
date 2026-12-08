@@ -1,3 +1,16 @@
+# PubOmixR 0.3.4
+
+* The colour bars of `vizEnrichment()` (its dot plot, and its GSEA bar and
+  ridge plots) mark fewer ticks when their labels would touch: two
+  neighbouring ticks are at least 1.6 times the legend text's height
+  apart, so a larger `base_size` gets fewer ticks. The powers of ten are
+  marked as densely as they fit (every one, else every second, third,
+  fourth...), then 5, 2, 3 and 7 times a power of ten where they fit, and
+  a bar keeps two labels. Before, a short range could read
+  2, 3, 5 and 7 x 10^-5, 10^-4 and 2 x 10^-4, its labels running into
+  each other; now it reads 2 and 5 x 10^-5, 10^-4 and 2 x 10^-4.
+* The point-size legends keep their keys as before.
+
 # PubOmixR 0.3.3
 
 * No text in any figure is bold, since bold type is hard to place in a

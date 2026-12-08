@@ -717,7 +717,7 @@ vizEnrichment <- function(
         colors = c(color, "#FFFFFF"),
         name = pv_label,
         trans = "log10",
-        breaks = .log_breaks,
+        breaks = .bar_breaks(base_size),
         labels = .sci_label_expr,
         guide = ggplot2::guide_colorbar(reverse = TRUE, order = 1)
       ) +
@@ -1012,7 +1012,7 @@ vizEnrichment <- function(
                  .light_shade(col_down, "down"), col_down),
       name = pv_label,
       trans = "log10",
-      breaks = .log_breaks,
+      breaks = .bar_breaks(base_size),
       labels = .sci_label_expr,
       guide = ggplot2::guide_colorbar(reverse = TRUE)
     ) +
@@ -1197,7 +1197,7 @@ vizEnrichment <- function(
                  .light_shade(col_down, "down"), col_down),
       name = pv_label,
       trans = "log10",
-      breaks = .log_breaks,
+      breaks = .bar_breaks(base_size),
       labels = .sci_label_expr,
       guide = ggplot2::guide_colorbar(reverse = TRUE),
       aesthetics = c("fill", "point_color")
