@@ -155,9 +155,6 @@ test_that("vizEnrichment GSEA volcano plots size text with base_size and use the
 
 test_that("vizEnrichment GSEA bar and ridge plots size text with base_size and use the colours", {
   skip_if_not_installed("ggridges")
-  stops <- function(plot, n) {
-    plot$scales$get_scales("fill")$palette(seq(0, 1, length.out = n))
-  }
   for (type in c("bar", "ridge")) {
     for (base_size in c(13, 18)) {
       plot <- vizEnrichment(.gsea_human(), type = type, base_size = base_size)
@@ -167,18 +164,68 @@ test_that("vizEnrichment GSEA bar and ridge plots size text with base_size and u
     }
   }
 
-  # The defaults are 0.2.0's gradients.
-  expect_identical(stops(vizEnrichment(.gsea_human(), type = "bar"), 4),
-                   rev(pubomixr_palette("continuous"))[-3L])
-  expect_identical(stops(vizEnrichment(.gsea_human(), type = "ridge"), 5),
-                   sub("white", "#FFFFFF", rev(pubomixr_palette("continuous"))))
-
-  custom <- function(type) {
-    vizEnrichment(.gsea_human(), type = type, col_up = "#D55E00", col_down = "#0072B2")
-  }
-  expect_identical(stops(custom("bar"), 4), c("#D55E00", "#E8A673", "#73B1D5", "#0072B2"))
-  expect_identical(stops(custom("ridge"), 5),
-                   c("#D55E00", "#E8A673", "#FFFFFF", "#73B1D5", "#0072B2"))
   expect_error(vizEnrichment(.gsea_human(), type = "bar", base_size = -1),
                "positive number")
+})
+
+# GSEA bars and ridges in their direction's colour, shaded by FDR, as the
+# volcano colours its genes (Juanjose, 2026-12-07, Q930): positive NES in
+# col_up and negative in col_down, the most significant in the full
+# colour; each direction's legend bar has the shades its bars have.
+test_that("GSEA bars and ridges take their direction's colour, shaded by FDR", {
+  skip_if_not_installed("ggridges")
+  pdf(NULL)
+  on.exit(dev.off(), add = TRUE)
+  gsea <- .gsea_human()
+  shown <- gsea$result[gsea$result$padj < 0.05, ]
+  for (colours in list(c(up = "#E41A1C", down = "#1F78B4"), c(up = "#D55E00", down = "#0072B2"))) {
+    for (type in c("bar", "ridge")) {
+      plot <- suppressMessages(vizEnrichment(gsea, type = type, col_up = colours[["up"]],
+                                             col_down = colours[["down"]]))
+      built <- ggplot2::ggplot_build(plot)
+      up <- built$plot$scales$get_scales("colour")
+      down <- built$plot$scales$get_scales("fill")
+      # Each direction's legend: its colour at the most significant end, a
+      # pale tint of it at the other, on the FDRs shown.
+      expect_identical(toupper(up$palette(0)), colours[["up"]])
+      expect_identical(toupper(down$palette(0)), colours[["down"]])
+      expect_equal(10^up$get_limits(), range(shown$padj))
+      expect_equal(10^down$get_limits(), range(shown$padj))
+      # Each term's colour: its legend's colour for its FDR.
+      geom <- if (type == "bar") "GeomCol" else "GeomDensityRidges"
+      at <- which(vapply(plot$layers, function(l) inherits(l$geom, geom), TRUE))
+      drawn <- built$data[[at]]
+      drawn <- drawn[!duplicated(drawn$y), c("y", "fill")]
+      terms <- shown[order(shown$NES), ]
+      expected <- ifelse(terms$NES > 0, up$map(log10(terms$padj)), down$map(log10(terms$padj)))
+      expect_identical(toupper(drawn$fill[order(drawn$y)]), toupper(expected), info = paste(type, colours[["up"]]))
+      # The most significant term shows its direction's full colour.
+      strongest <- which.min(terms$padj)
+      expect_identical(toupper(drawn$fill[order(drawn$y)][strongest]),
+                       colours[[if (terms$NES[strongest] > 0) "up" else "down"]])
+    }
+  }
+  # One direction only: one legend.
+  one_way <- gsea
+  one_way$result <- one_way$result[one_way$result$NES > 0, ]
+  plot <- suppressMessages(vizEnrichment(one_way, type = "bar"))
+  expect_null(ggplot2::ggplot_build(plot)$plot$scales$get_scales("fill"))
+  # Tied FDRs (one set, or several with the same FDR): the full colour,
+  # in the bars and in the legend alike.
+  for (rows in list(1L, 1:3)) {
+    tied <- gsea
+    tied$result <- tied$result[rows, ]
+    tied$result$padj <- 1e-4
+    tied$result$NES <- c(2.1, -1.8, 1.5)[seq_along(rows)]
+    for (type in c("bar", "ridge")) {
+      plot <- suppressMessages(vizEnrichment(tied, type = type))
+      built <- ggplot2::ggplot_build(plot)
+      geom <- if (type == "bar") "GeomCol" else "GeomDensityRidges"
+      drawn <- built$data[[which(vapply(plot$layers, function(l) inherits(l$geom, geom), TRUE))]]
+      drawn <- drawn[!duplicated(drawn$y), ]
+      nes <- sort(tied$result$NES)
+      expect_identical(toupper(drawn$fill[order(drawn$y)]), ifelse(nes > 0, "#E41A1C", "#1F78B4"))
+      expect_identical(toupper(built$plot$scales$get_scales("colour")$map(log10(1e-4))), "#E41A1C")
+    }
+  }
 })

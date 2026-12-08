@@ -115,14 +115,21 @@ test_that("drawn colour bars keep 1.5 text heights between tick labels", {
   grDevices::pdf(NULL, width = 14, height = 7)
   on.exit(grDevices::dev.off(), add = TRUE)
   check <- function(plot, what) {
-    scale <- ggplot2::ggplot_build(plot)$plot$scales$get_scales("fill")
-    limits <- scale$get_limits()
-    at <- scale$get_breaks()
-    at <- sort(at[is.finite(at)])
-    bar <- .bar_of(plot)
-    apart <- diff((at - limits[1L]) / diff(limits)) * bar$length
-    expect_true(length(at) >= 2L, info = what)
-    expect_true(all(apart >= 1.5 * bar$size), info = paste(what, paste(round(apart, 1), collapse = " ")))
+    scales <- ggplot2::ggplot_build(plot)$plot$scales
+    checked <- 0L
+    for (aesthetic in c("colour", "fill")) {
+      scale <- scales$get_scales(aesthetic)
+      if (is.null(scale) || !identical(scale$get_transformation()$name, "log-10")) next
+      limits <- scale$get_limits()
+      at <- scale$get_breaks()
+      at <- sort(at[is.finite(at)])
+      bar <- .bar_of(plot)
+      apart <- diff((at - limits[1L]) / diff(limits)) * bar$length
+      expect_true(length(at) >= 2L, info = what)
+      expect_true(all(apart >= 1.5 * bar$size), info = paste(what, paste(round(apart, 1), collapse = " ")))
+      checked <- checked + 1L
+    }
+    expect_true(checked >= 1L, info = what)
   }
   ora <- function(p) data.frame(term_name = paste("Term", seq_along(p)), p.adjust = p, pvalue = p / 10,
                                GeneRatio = paste0(seq_along(p) + 5, "/120"), Count = seq_along(p) + 5)

@@ -10,6 +10,13 @@
   2, 3, 5 and 7 x 10^-5, 10^-4 and 2 x 10^-4, its labels running into
   each other; now it reads 2 and 5 x 10^-5, 10^-4 and 2 x 10^-4.
 * The point-size legends keep their keys as before.
+* `vizEnrichment()`'s GSEA bar and ridge plots colour each gene set by its
+  direction, as the volcano colours genes: positive NES in `col_up`,
+  negative in `col_down`, and the shade shows the FDR (the most
+  significant in the full colour, the least in a pale tint, on one scale
+  for both). The legend has an FDR bar for each direction shown,
+  "FDR (NES > 0)" and "FDR (NES < 0)". Before, one red-to-blue scale
+  showed FDR alone, so a set with positive NES could be drawn blue.
 
 # PubOmixR 0.3.3
 

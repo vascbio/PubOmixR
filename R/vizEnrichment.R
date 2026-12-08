@@ -503,6 +503,80 @@ vizEnrichment <- function(
   )
 }
 
+# GSEA bars and ridges take their direction's colour, positive NES col_up
+# and negative NES col_down as the volcano does, and its shade shows the
+# FDR: the most significant shown in the full colour, the least in a pale
+# tint of it, on one log scale for both directions (Juanjose, 2026-12-07,
+# Q930). Before, one red-to-blue scale showed FDR alone, so sets with
+# positive NES could be blue.
+.pale_shade <- function(colour) {
+  rgb <- grDevices::col2rgb(colour)[, 1]
+  mixed <- round(rgb + 0.8 * (255 - rgb))
+  grDevices::rgb(mixed[1], mixed[2], mixed[3], maxColorValue = 255)
+}
+
+# The FDRs the shades span: those shown, or when they are all the same
+# (fgsea often ties them), that one and a power of ten weaker, so it is
+# the full colour in the bars and in the legend alike.
+.fdr_limits <- function(pv) {
+  limits <- range(pv)
+  if (!(limits[2L] > limits[1L])) limits <- c(limits[1L], limits[1L] * 10)
+  limits
+}
+
+# The shade of `colour` for each p-value in `pv`, on the scale from the
+# smallest to the largest of `limits`: the legend's own mapping.
+.fdr_shades <- function(pv, colour, limits) {
+  if (!is.finite(diff(log10(limits))) || diff(log10(limits)) <= 0) {
+    return(rep(colour, length(pv)))
+  }
+  scale <- ggplot2::scale_colour_gradientn(colours = c(colour, .pale_shade(colour)),
+                                          limits = log10(limits))
+  scale$map(log10(pv))
+}
+
+# Each term's colour: its direction's, shaded by its p-value.
+.direction_shades <- function(pv, nes, limits, col_up, col_down) {
+  out <- character(length(pv))
+  up <- nes > 0
+  out[up] <- .fdr_shades(pv[up], col_up, limits)
+  out[!up] <- .fdr_shades(pv[!up], col_down, limits)
+  out
+}
+
+# The legend: an FDR shade bar for each direction shown, positive NES in
+# col_up first, then negative in col_down. Drawn by invisible points at
+# (`x`, `y`), so the bars and ridges keep their own colours.
+.direction_legends <- function(x, y, pv, nes, limits, col_up, col_down, pvalue_type, base_size) {
+  word <- if (identical(pvalue_type, "pvalue")) "P-value" else "FDR"
+  side <- function(aesthetic, keep, colour, sign, order) {
+    if (!any(keep)) {
+      return(list())
+    }
+    points <- data.frame(x = x[keep], y = y[keep], .pv = pv[keep])
+    mapping <- if (aesthetic == "colour") {
+      ggplot2::aes(x = x, y = y, colour = .pv)
+    } else {
+      ggplot2::aes(x = x, y = y, fill = .pv)
+    }
+    list(
+      ggplot2::geom_point(data = points, mapping = mapping, shape = 21, alpha = 0,
+                          inherit.aes = FALSE, show.legend = TRUE),
+      ggplot2::scale_colour_gradientn(
+        aesthetics = aesthetic,
+        colours = c(colour, .pale_shade(colour)),
+        limits = limits,
+        name = bquote(italic(.(word)) ~ "(NES" ~ .(sign) ~ "0)"),
+        trans = "log10",
+        breaks = .bar_breaks(base_size),
+        labels = .sci_label_expr,
+        guide = ggplot2::guide_colorbar(reverse = TRUE, order = order)
+      )
+    )
+  }
+  c(side("colour", nes > 0, col_up, ">", 1L), side("fill", nes < 0, col_down, "<", 2L))
+}
+
 # Helper: Add alternating background stripes for discrete y-axes
 .add_stripes <- function(n_levels) {
   if (n_levels <= 1) return(NULL)
@@ -941,7 +1015,6 @@ vizEnrichment <- function(
 ) {
   text_scale <- .text_scale(base_size)
   pv_col <- if (pvalue_type == "pvalue") "pval" else "padj"
-  pv_label <- if (pvalue_type == "pvalue") expression(italic("P-value")) else expression(italic("FDR"))
   if (is.null(df) || nrow(df) == 0) {
     stop("No fgsea results to plot.")
   }
@@ -999,23 +1072,20 @@ vizEnrichment <- function(
     limits_x <- xlim
   }
 
-  p <- ggplot2::ggplot(bar_df, ggplot2::aes(x = NES, y = y_pos, fill = .pv)) +
+  # Each bar in its direction's colour, shaded by its p-value (Q930).
+  limits <- .fdr_limits(bar_df$.pv)
+  bar_df$.colour <- .direction_shades(bar_df$.pv, bar_df$NES, limits, col_up, col_down)
+
+  p <- ggplot2::ggplot(bar_df, ggplot2::aes(x = NES, y = y_pos)) +
     .add_stripes(length(levels(bar_df$y_pos))) +
-    ggplot2::geom_col(width = 0.7, color = "black", linewidth = 0.2) +
+    ggplot2::geom_col(width = 0.7, color = "black", linewidth = 0.2, fill = bar_df$.colour) +
     ggplot2::geom_text(
       ggplot2::aes(x = text_x, label = term_name, hjust = hjust),
       size = 3.5 * text_scale,
       color = "black"
     ) +
-    ggplot2::scale_fill_gradientn(
-      colors = c(col_up, .light_shade(col_up, "up"),
-                 .light_shade(col_down, "down"), col_down),
-      name = pv_label,
-      trans = "log10",
-      breaks = .bar_breaks(base_size),
-      labels = .sci_label_expr,
-      guide = ggplot2::guide_colorbar(reverse = TRUE)
-    ) +
+    .direction_legends(bar_df$NES, bar_df$y_pos, bar_df$.pv, bar_df$NES, limits,
+                       col_up, col_down, pvalue_type, base_size) +
     ggplot2::labs(
       title = title,
       x = "Normalized Enrichment Score",
@@ -1061,7 +1131,6 @@ vizEnrichment <- function(
 ) {
   text_scale <- .text_scale(base_size)
   pv_col <- if (pvalue_type == "pvalue") "pval" else "padj"
-  pv_label <- if (pvalue_type == "pvalue") expression(italic("P-value")) else expression(italic("FDR"))
   if (!requireNamespace("ggridges", quietly = TRUE)) {
     stop(
       "Package 'ggridges' is required for ridge plots. ",
@@ -1173,10 +1242,18 @@ vizEnrichment <- function(
   if (is.na(nudge_amount) || nudge_amount == 0) nudge_amount <- 0.05
   label_df$text_x <- ifelse(label_df$NES > 0, -nudge_amount, nudge_amount)
 
-  p <- ggplot2::ggplot(long_df, ggplot2::aes(x = LFC, y = y_pos, fill = .pv)) +
+  # Each ridge and its genes' ticks in its direction's colour, shaded by
+  # its p-value (Q930), looked up by the ridge's row after scaling, so no
+  # colour scale is spent on them and the legend has one per direction.
+  limits <- .fdr_limits(ridge_df[[pv_col]])
+  ridge_colours <- .direction_shades(ridge_df[[pv_col]], ridge_df$NES, limits, col_up, col_down)
+  shade_of <- function(y) ridge_colours[pmin(pmax(round(y), 1L), length(ridge_colours))]
+
+  p <- ggplot2::ggplot(long_df, ggplot2::aes(x = LFC, y = y_pos)) +
     .add_stripes(length(levels(long_df$y_pos))) +
     ggridges::geom_density_ridges(
-      ggplot2::aes(point_color = .pv),
+      ggplot2::aes(fill = ggplot2::after_scale(shade_of(y)),
+                   point_color = ggplot2::after_scale(shade_of(y))),
       jittered_points = TRUE,
       position = ggridges::position_points_jitter(width = 0.05, height = 0),
       point_shape = '|',
@@ -1192,16 +1269,9 @@ vizEnrichment <- function(
       color = "black",
       inherit.aes = FALSE
     ) +
-    ggplot2::scale_fill_gradientn(
-      colors = c(col_up, .light_shade(col_up, "up"), "white",
-                 .light_shade(col_down, "down"), col_down),
-      name = pv_label,
-      trans = "log10",
-      breaks = .bar_breaks(base_size),
-      labels = .sci_label_expr,
-      guide = ggplot2::guide_colorbar(reverse = TRUE),
-      aesthetics = c("fill", "point_color")
-    ) +
+    .direction_legends(rep(0, nrow(ridge_df)), factor(ridge_df$y_pos, levels = levels(long_df$y_pos)),
+                       ridge_df[[pv_col]], ridge_df$NES, limits, col_up, col_down, pvalue_type,
+                       base_size) +
     ggplot2::geom_vline(xintercept = 0, linetype = "dashed", color = "black") +
     ggplot2::labs(
       title = title,
