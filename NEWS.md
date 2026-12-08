@@ -17,6 +17,12 @@
   for both). The legend has an FDR bar for each direction shown,
   "FDR (NES > 0)" and "FDR (NES < 0)". Before, one red-to-blue scale
   showed FDR alone, so a set with positive NES could be drawn blue.
+* `vizEnrichment()`'s GSEA ridge plot names its gene sets at the left, as
+  the axis's labels, wrapped at `label_wrap`: none is cut off at the
+  figure's edge or drawn over a ridge. Before, the names sat inside the
+  panel by the zero line, and the start of a long one ran out of it.
+* Names wrap after underscores as well as at spaces, so MSigDB's names
+  ("Hallmark_epithelial_mesenchymal_transition") wrap too.
 
 # PubOmixR 0.3.3
 

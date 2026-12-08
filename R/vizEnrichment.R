@@ -496,7 +496,10 @@ vizEnrichment <- function(
   vapply(
     x,
     function(s) {
-      paste(strwrap(s, width = width), collapse = "\n")
+      # A line may also break after an underscore, as MSigDB's names
+      # ("Hallmark_epithelial_mesenchymal_transition") have no spaces (0.3.4).
+      lines <- strwrap(gsub("_", "_\u00a0 ", s, fixed = TRUE), width = width)
+      paste(gsub("_\u00a0 ?", "_", lines), collapse = "\n")
     },
     character(1),
     USE.NAMES = FALSE
@@ -1229,18 +1232,11 @@ vizEnrichment <- function(
   long_df$y_pos <- y_map[long_df$term_name]
   long_df$y_pos <- factor(long_df$y_pos, levels = as.character(ridge_df$y_pos))
 
-  # Build label data frame for geom_text
-  lfc_range <- range(long_df$LFC, na.rm = TRUE)
-  label_df <- data.frame(
-    y_pos = factor(ridge_df$y_pos, levels = as.character(ridge_df$y_pos)),
-    term_name = ridge_df$term_name,
-    NES = ridge_df$NES,
-    stringsAsFactors = FALSE
-  )
-  label_df$hjust <- ifelse(label_df$NES > 0, 1, 0)
-  nudge_amount <- diff(lfc_range) * 0.01
-  if (is.na(nudge_amount) || nudge_amount == 0) nudge_amount <- 0.05
-  label_df$text_x <- ifelse(label_df$NES > 0, -nudge_amount, nudge_amount)
+  # The sets' names at the left, as the axis's labels: ggplot2 makes room
+  # for them beside the panel, so none is cut off and none runs over a
+  # ridge (0.3.4). Before, they sat inside the panel by the zero line, and
+  # long ones ran out of its left edge. `label_wrap` sets their width.
+  names <- stats::setNames(ridge_df$term_name, as.character(ridge_df$y_pos))
 
   # Each ridge and its genes' ticks in its direction's colour, shaded by
   # its p-value (Q930), looked up by the ridge's row after scaling, so no
@@ -1262,13 +1258,7 @@ vizEnrichment <- function(
       alpha = 0.7,
       rel_min_height = 0.01
     ) +
-    ggplot2::geom_text(
-      data = label_df,
-      ggplot2::aes(x = text_x, y = y_pos, label = term_name, hjust = hjust),
-      size = 3.5 * text_scale,
-      color = "black",
-      inherit.aes = FALSE
-    ) +
+    ggplot2::scale_y_discrete(labels = names) +
     .direction_legends(rep(0, nrow(ridge_df)), factor(ridge_df$y_pos, levels = levels(long_df$y_pos)),
                        ridge_df[[pv_col]], ridge_df$NES, limits, col_up, col_down, pvalue_type,
                        base_size) +
@@ -1281,7 +1271,9 @@ vizEnrichment <- function(
     .theme_enrichment(border_width = border_width, full_border = full_border,
                       base_size = base_size) +
     ggplot2::theme(
-      axis.text.y = ggplot2::element_blank(),
+      # The names at the size they had inside the panel.
+      axis.text.y = ggplot2::element_text(size = 3.5 * ggplot2::.pt * text_scale, colour = "black",
+                                          lineheight = 0.9),
       axis.ticks.y = ggplot2::element_blank(),
       legend.position = "right"
     )

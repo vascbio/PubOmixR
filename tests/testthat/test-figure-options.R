@@ -160,7 +160,12 @@ test_that("vizEnrichment GSEA bar and ridge plots size text with base_size and u
       plot <- vizEnrichment(.gsea_human(), type = type, base_size = base_size)
       expect_equal(plot$theme$axis.text$size, base_size)
       expect_equal(plot$theme$axis.title$size, base_size)
-      expect_equal(.layer_size(plot, .is_geom("GeomText")), 3.5 * base_size / 13)
+      if (type == "bar") {
+        expect_equal(.layer_size(plot, .is_geom("GeomText")), 3.5 * base_size / 13)
+      } else {
+        # The ridge plot's names are its axis's labels, at the same size.
+        expect_equal(plot$theme$axis.text.y$size, 3.5 * ggplot2::.pt * base_size / 13)
+      }
     }
   }
 
