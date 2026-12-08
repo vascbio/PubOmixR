@@ -1,3 +1,8 @@
+# PubOmixR 0.3.5
+
+- Use ggsci's NPG palette for up to ten groups. D3 category20 still
+  supplies 11 to 20 groups, with Dark 3 colours added beyond twenty.
+
 # PubOmixR 0.3.4
 
 * The colour bars of `vizEnrichment()` (its dot plot, and its GSEA bar and

@@ -9,8 +9,9 @@ pubomixr_palette(type = c("groups", "change", "continuous"), n = 10L)
 \arguments{
 \item{type}{One of \code{"groups"}, \code{"change"} or \code{"continuous"}.}
 
-\item{n}{Number of group colours. Up to ten groups use the D3 category10
-palette, 11 to 20 use category20, and additional groups use Dark 3.
+\item{n}{Number of group colours. Up to ten groups use the NPG palette
+(ggsci's NRC palette), 11 to 20 use D3 category20, and additional groups
+use Dark 3.
 Only used for \code{"groups"}.}
 }
 \value{

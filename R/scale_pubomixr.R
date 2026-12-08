@@ -17,8 +17,9 @@
 #' PubOmixR colours for groups, changes or a gradient
 #'
 #' @param type One of `"groups"`, `"change"` or `"continuous"`.
-#' @param n Number of group colours. Up to ten groups use the D3 category10
-#'   palette, 11 to 20 use category20, and additional groups use Dark 3.
+#' @param n Number of group colours. Up to ten groups use the NPG palette
+#'   (ggsci's NRC palette), 11 to 20 use D3 category20, and additional groups
+#'   use Dark 3.
 #'   Only used for `"groups"`.
 #' @return A character vector of colours. The change colours are named
 #'   `up`, `down`, `unchanged`, `up_low` and `down_low`. The continuous
@@ -39,7 +40,7 @@ pubomixr_palette <- function(type = c("groups", "change", "continuous"), n = 10L
     stop("'n' must be a non-negative whole number.")
   }
   if (n == 0) return(character())
-  if (n <= 10) return(ggsci::pal_d3("category10")(n))
+  if (n <= 10) return(ggsci::pal_npg("nrc")(n))
   colours <- ggsci::pal_d3("category20")(min(n, 20))
   if (n > 20) colours <- c(colours, grDevices::hcl.colors(n - 20, "Dark 3"))
   colours

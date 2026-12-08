@@ -22,9 +22,11 @@ test_that("the classic frame, text, title and legend have PubOmixR defaults", {
 })
 
 test_that("group palettes switch at 11 and extend at 21 on colour and fill", {
-  category10 <- ggsci::pal_d3("category10")(10)
+  npg <- ggsci::pal_npg("nrc")(10)
+  expect_identical(substr(npg, 1, 7), c("#E64B35", "#4DBBD5", "#00A087", "#3C5488", "#F39B7F",
+           "#8491B4", "#91D1C2", "#DC0000", "#7E6148", "#B09C85"))
   category20 <- ggsci::pal_d3("category20")(20)
-  expected <- list(category10, category20[1:11], category20,
+  expected <- list(npg[1:2], npg[1:6], npg, category20[1:11], category20,
                    c(category20, grDevices::hcl.colors(1, "Dark 3")))
   for (colours in expected) {
     n <- length(colours)
