@@ -295,6 +295,8 @@ vizQuadrantScatter <- function(
     }) +
     ggplot2::scale_color_manual(values = color_map, drop = TRUE) +
     (if (has_basemean) ggplot2::scale_size_continuous(name = bquote(log[10]("MeanExpression")), range = c(0.15, 3)) else NULL) +
+    ggplot2::scale_x_continuous(labels = .decimal_labels) +
+    ggplot2::scale_y_continuous(labels = .decimal_labels) +
     ggplot2::labs(
       title = title,
       x = xlab_val,

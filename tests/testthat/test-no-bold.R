@@ -50,6 +50,10 @@ test_that("every figure function draws without bold text", {
   de <- .de_human()
   check("vizVolcano", function() print(vizVolcano(de, top_n_labels = 3, title = "Prostate tumour",
                                                    title_up = "Tumour", title_down = "Normal")))
+  check("vizMA", function() print(vizMA(
+    data.frame(average = de$baseMean, lfc = de$log2FoldChange, padj = de$padj, gene = de$symbol),
+    group_up = "Tumour", group_down = "Normal", top_n_labels = 3
+  )))
   ora <- .ora_human()
   for (type in c("dot", "bar")) {
     check("vizEnrichment", function() print(vizEnrichment(ora, type = type, title = "Prostate tumour")),

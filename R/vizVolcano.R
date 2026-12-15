@@ -99,7 +99,7 @@
 #'   counts and, unless \code{label_size} is given, the gene labels all grow
 #'   or shrink by \code{base_size / 13}. Default is \code{13}.
 #' @param xlab Character or expression. X-axis label. Default is
-#'   \code{"log2(Fold Change)"}.
+#'   \code{expression(log[2] ~ "fold change")}.
 #' @param ylab Expression or character. Y-axis label. Default uses
 #'   \code{expression(-log[10]~italic(FDR))}.
 #' @param xlim Numeric vector of length 2 giving the x-axis limits
@@ -165,7 +165,7 @@ vizVolcano <- function(
   show_low_counts = FALSE,
   label_arrows = FALSE,
   title = "Volcano Plot",
-  xlab = bquote(log[2] * "(Fold Change)"),
+  xlab = expression(log[2] ~ "fold change"),
   ylab = expression(-log[10] ~ italic(FDR)),
   xlim = NULL,
   ylim = NULL,
@@ -351,10 +351,7 @@ vizVolcano <- function(
   sig_y <- -log10(padj_cutoff)
 
   # Lighter fills for the significant zones, from left to right.
-  zone_fills <- vapply(
-    c(col_down_high, col_down_low, col_up_low, col_up_high),
-    grDevices::adjustcolor, character(1), alpha.f = shade_alpha
-  )
+  zone_fills <- .change_fills(c(col_down_high, col_down_low, col_up_low, col_up_high), shade_alpha)
   fill_ns <- grDevices::adjustcolor(col_ns, alpha.f = shade_alpha)
 
   # ── Build the plot ────────────────────────────────────────────────────────
@@ -408,10 +405,10 @@ vizVolcano <- function(
     } else {
       NULL
     }) +
-    ggplot2::scale_x_continuous(expand = ggplot2::expansion(add = x_padding)) +
+    ggplot2::scale_x_continuous(labels = .decimal_labels, expand = ggplot2::expansion(add = x_padding)) +
     # Expand y-axis so count labels at top are fully visible
     ggplot2::scale_y_continuous(
-      expand = ggplot2::expansion(mult = c(0.02, 0.10))
+      labels = .decimal_labels, expand = ggplot2::expansion(mult = c(0.02, 0.10))
     ) +
     # Draw only the threshold and centre lines in the visible panel.
     ggplot2::geom_vline(

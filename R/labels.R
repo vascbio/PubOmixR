@@ -154,3 +154,16 @@
   }
   out
 }
+
+.decimal_labels <- function(x) {
+  format(x, scientific = FALSE, trim = TRUE, drop0trailing = TRUE)
+}
+
+.change_fills <- function(colours, alpha) {
+  vapply(colours, grDevices::adjustcolor, character(1), alpha.f = alpha)
+}
+
+.darken_change <- function(colour) {
+  rgb <- grDevices::col2rgb(colour) * 0.7
+  grDevices::rgb(rgb[1L, ], rgb[2L, ], rgb[3L, ], maxColorValue = 255)
+}

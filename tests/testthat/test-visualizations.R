@@ -551,3 +551,27 @@ test_that("vizEnrichment supports separate top_n_labels for each direction in vo
   expect_equal(sum(labeled_zero$NES > 0), 5)
   expect_equal(sum(labeled_zero$NES < 0), 0)
 })
+
+test_that("MA shares the volcano zones and uses significance, group names and logarithmic ticks", {
+  de <- data.frame(average = 10^seq(-1, 4),
+                   lfc = c(-3, -0.9, 0.5, 2, 3, 1.5),
+                   padj = c(0, 0.002, 0.001, 0.003, 0.01, 0.2),
+                   gene = LETTERS[1:6])
+  p <- vizMA(de, group_up = "Dex", group_down = "Control",
+             top_n_labels = 1, label_genes = "C")
+  built <- ggplot2::ggplot_build(p)
+  fills <- PubOmixR:::.change_fills(pubomixr_palette("change")[c("down", "down_low", "up_low", "up")], .04)
+  expect_equal(built$data[[1]]$fill, unname(fills))
+  expect_equal(built$data[[2]]$yintercept, c(-1, 0, 1))
+  expect_gt(built$data[[3]]$size[4], built$data[[3]]$size[5])
+  expect_identical(built$data[[4]]$label, c("A", "C", "D"))
+  expect_identical(built$data[[5]]$label, "Dex")
+  expect_identical(built$data[[6]]$label, "Control")
+  expect_equal(built$data[[5]]$y, Inf)
+  expect_equal(built$data[[6]]$y, -Inf)
+  expect_identical(p$scales$get_scales("colour")$guide, "none")
+  expect_equal(as.expression(p$scales$get_scales("x")$get_labels(c(-2, 0, 2))),
+               expression(10^{-2}, 10^{0}, 10^{2}))
+  expect_equal(p$scales$get_scales("y")$get_labels(c(1e-6, 1e5)), c("0.000001", "100000"))
+  expect_identical(ggplot2::get_labs(p)$y, expression(log[2] ~ "fold change"))
+})

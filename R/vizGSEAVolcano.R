@@ -532,9 +532,10 @@ vizGSEAVolcano <- function(
                        hjust = 0.5, vjust = 1, size = 4.8, fontface = "plain", show.legend = FALSE)
   
   p_volc <- p_volc + 
+    ggplot2::scale_x_continuous(labels = .decimal_labels) +
     ggplot2::scale_y_continuous(
       breaks = y_breaks, 
-      labels = y_labels,
+      labels = .decimal_labels(y_labels),
       expand = ggplot2::expansion(mult = c(0.015, 0.05))
     ) +
     ggplot2::labs(title = title, x = bquote(log[2] * "(Fold Change)"), y = expression(-log[10] ~ italic(FDR))) +

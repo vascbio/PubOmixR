@@ -288,7 +288,7 @@ vizRankScatter <- function(
     ) +
     ggplot2::scale_y_continuous(
       expand = ggplot2::expansion(mult = 0.02),
-      labels = function(y) abs(y),
+      labels = function(y) .decimal_labels(abs(y)),
       breaks = function(limits) {
         brks <- pretty(limits)
         if (max(brks) <= 0 && limits[2] > 0) brks <- c(brks, limits[2])

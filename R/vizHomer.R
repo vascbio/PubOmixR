@@ -520,6 +520,8 @@ vizHomer <- function(
       gp = gpar(fill = pvalue_col, col = NA),
       axis_param = list(
         side = "top",
+        at = pretty(c(0, neg_log_pval)),
+        labels = .decimal_labels(pretty(c(0, neg_log_pval))),
         gp = gpar(fontsize = 7)
       )
     )
@@ -533,6 +535,8 @@ vizHomer <- function(
       gp = gpar(fill = target_col, col = NA),
       axis_param = list(
         side = "top",
+        at = pretty(c(0, target_pct)),
+        labels = .decimal_labels(pretty(c(0, target_pct))),
         gp = gpar(fontsize = 7)
       )
     )
@@ -542,7 +546,7 @@ vizHomer <- function(
       Rank = anno_rank,
       TF = anno_tf,
       Motif = anno_logo,
-      `-log(Pvalue)` = anno_pval,
+      `−log(P-value)` = anno_pval,
       `% Targets` = anno_target,
       annotation_name_rot = 0,
       annotation_name_gp = gpar(fontsize = 9, fontface = "plain"),
@@ -573,6 +577,8 @@ vizHomer <- function(
       ylim = c(0, max(neg_log10_pval, na.rm = TRUE) * 1.1),
       axis_param = list(
         side = "top",
+        at = pretty(c(0, neg_log10_pval)),
+        labels = .decimal_labels(pretty(c(0, neg_log10_pval))),
         gp = gpar(fontsize = 7)
       )
     )
@@ -582,7 +588,7 @@ vizHomer <- function(
       Rank = anno_rank,
       TF = anno_tf,
       Motif = anno_logo,
-      `-log10(Pvalue)` = anno_dot,
+      `−log₁₀(P-value)` = anno_dot,
       annotation_name_rot = 0,
       annotation_name_gp = gpar(fontsize = 9, fontface = "plain"),
       gap = unit(2, "mm")
@@ -646,9 +652,9 @@ vizHomer <- function(
   # --- Shade alternating rows ---
   # Determine annotation names based on type
   if (type == "bar") {
-    anno_names <- c("Rank", "TF", "Motif", "-log(Pvalue)", "% Targets")
+    anno_names <- c("Rank", "TF", "Motif", "−log(P-value)", "% Targets")
   } else {
-    anno_names <- c("Rank", "TF", "Motif", "-log10(Pvalue)")
+    anno_names <- c("Rank", "TF", "Motif", "−log₁₀(P-value)")
   }
   
   # Fill colors: alternating semi-transparent grey and NA

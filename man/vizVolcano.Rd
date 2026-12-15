@@ -27,7 +27,7 @@ vizVolcano(
   show_low_counts = FALSE,
   label_arrows = FALSE,
   title = "Volcano Plot",
-  xlab = bquote(log[2] * "(Fold Change)"),
+  xlab = expression(log[2] ~ "fold change"),
   ylab = expression(-log[10] ~ italic(FDR)),
   xlim = NULL,
   ylim = NULL,
@@ -120,7 +120,7 @@ their points. Default is \code{FALSE}.}
 \item{title}{Character. Plot title. Default is \code{"Volcano Plot"}.}
 
 \item{xlab}{Character or expression. X-axis label. Default is
-\code{"log2(Fold Change)"}.}
+\code{expression(log[2] ~ "fold change")}.}
 
 \item{ylab}{Expression or character. Y-axis label. Default uses
 \code{expression(-log[10]~italic(FDR))}.}

@@ -702,7 +702,7 @@ vizEnrichment <- function(
     ) +
     ggplot2::scale_x_continuous(
       limits = limits_x,
-      labels = function(x) abs(round(x, 1))
+      labels = function(x) .decimal_labels(abs(round(x, 1)))
     ) +
     .theme_enrichment(border_width = border_width, full_border = full_border,
                       base_size = base_size) +
@@ -804,7 +804,7 @@ vizEnrichment <- function(
         guide = ggplot2::guide_legend(order = 2)
       ) +
       ggplot2::labs(x = "Gene Ratio", y = NULL, title = panel_title) +
-      ggplot2::scale_x_continuous(expand = ggplot2::expansion(mult = c(0.12, 0.15))) +
+      ggplot2::scale_x_continuous(labels = .decimal_labels, expand = ggplot2::expansion(mult = c(0.12, 0.15))) +
       .theme_enrichment(border_width = border_width, full_border = full_border,
                         base_size = base_size) +
       ggplot2::theme(
@@ -959,8 +959,9 @@ vizEnrichment <- function(
     ggplot2::scale_fill_manual(values = sig_colors, guide = "none") +
     ggplot2::scale_color_manual(values = sig_colors, guide = "none") +
     ggplot2::scale_size_continuous(range = c(1, 5), name = "Gene count") +
+    ggplot2::scale_x_continuous(labels = .decimal_labels) +
     ggplot2::scale_y_continuous(
-      expand = ggplot2::expansion(mult = c(0.02, 0.12))
+      labels = .decimal_labels, expand = ggplot2::expansion(mult = c(0.02, 0.12))
     ) +
     ggrepel::geom_text_repel(
       ggplot2::aes(label = label, color = sig),
@@ -1095,7 +1096,7 @@ vizEnrichment <- function(
       y = ylab
     ) +
     ggplot2::scale_x_continuous(
-      limits = limits_x
+      labels = .decimal_labels, limits = limits_x
     ) +
     .theme_enrichment(border_width = border_width, full_border = full_border,
                       base_size = base_size) +
@@ -1258,6 +1259,7 @@ vizEnrichment <- function(
       alpha = 0.7,
       rel_min_height = 0.01
     ) +
+    ggplot2::scale_x_continuous(labels = .decimal_labels) +
     ggplot2::scale_y_discrete(labels = names) +
     .direction_legends(rep(0, nrow(ridge_df)), factor(ridge_df$y_pos, levels = levels(long_df$y_pos)),
                        ridge_df[[pv_col]], ridge_df$NES, limits, col_up, col_down, pvalue_type,

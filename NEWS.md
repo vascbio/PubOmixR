@@ -1,3 +1,9 @@
+# PubOmixR 0.3.7
+
+- Add MA plots with volcano colours, group names and point sizes based on adjusted p-values.
+- Use subscripted logarithm titles and full decimal ticks on linear axes.
+
+
 # PubOmixR 0.3.6
 
 - `vizVolcano()` and `vizGSEAVolcano()` now automatically label only
