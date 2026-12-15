@@ -117,3 +117,61 @@ test_that("size keys never repeat, over many ranges of means", {
   expect_identical(PubOmixR:::.count_labels(PubOmixR:::.count_breaks(log10(c(2, 2001)))),
                    c("1", "10", "100", "1,000"))
 })
+
+.volcano_label_fixture <- function() {
+  data.frame(
+    symbol = c("SMALL_UP", "SMALL_DOWN", "EDGE_UP", "EDGE_DOWN",
+               "LARGE_UP", "LARGE_DOWN", "MANUAL", "LARGE_UP", "P_EDGE"),
+    log2FoldChange = c(0.4, -0.5, 1, -1, 2.1, -2.2, 0.2, 0.3, 2.8),
+    padj = c(0.0001, 0.0002, 0.001, 0.002, 0.01, 0.02, 0.2, 0.005, 0.05)
+  )
+}
+
+.volcano_gene_layers <- function(p) {
+  layers <- Filter(function(layer) inherits(layer$geom, "GeomTextRepel"), p$layers)
+  expect_length(layers, 1)
+  layers[[1L]]$data
+}
+
+test_that("volcano automatic labels pass both cutoffs and named labels bypass them", {
+  skip_if_not_installed("ggrepel")
+  de <- .volcano_label_fixture()
+  draw <- function(...) {
+    suppressMessages(vizVolcano(de, label_genes = "MANUAL", ...))
+  }
+  labelled <- .volcano_gene_layers(draw(top_n_labels = 10))
+  expect_setequal(labelled$symbol, c("LARGE_UP", "LARGE_DOWN", "MANUAL"))
+  expect_equal(labelled$.lfc[labelled$symbol == "LARGE_UP"], 2.1)
+  expect_setequal(.volcano_gene_layers(draw(top_n_labels = 1))$symbol,
+                  labelled$symbol)
+  expect_setequal(.volcano_gene_layers(draw(top_n_labels = 1,
+                                            label_beyond_threshold = FALSE))$symbol,
+                  c("SMALL_UP", "SMALL_DOWN", "MANUAL"))
+  expect_identical(.volcano_gene_layers(draw(top_n_labels = 0))$symbol, "MANUAL")
+})
+
+test_that("GSEA volcano filters automatic labels within each pathway", {
+  skip_if_not_installed("dplyr")
+  skip_if_not_installed("ggrepel")
+  ranks <- .volcano_label_fixture()
+  ranks <- ranks[!duplicated(ranks$symbol), ]
+  ranks$rank <- ranks$log2FoldChange
+  gsea <- list(
+    result = data.frame(pathway = c("Up pathway", "Down pathway"), source = "custom",
+                        NES = c(2, -2), padj = c(0.01, 0.02)),
+    ranks = ranks,
+    pathways = list(
+      "Up pathway" = c("SMALL_UP", "EDGE_UP", "LARGE_UP", "P_EDGE"),
+      "Down pathway" = c("SMALL_DOWN", "EDGE_DOWN", "LARGE_DOWN")
+    )
+  )
+  draw <- function(...) {
+    vizGSEAVolcano(gsea, pathways = names(gsea$pathways),
+                   label_genes = "MANUAL", ...)
+  }
+  expect_setequal(.volcano_gene_layers(draw(top_n_genes_per_pathway = 5))$gene,
+                  c("LARGE_UP", "LARGE_DOWN", "MANUAL"))
+  expect_setequal(.volcano_gene_layers(draw(top_n_genes_per_pathway = 1,
+                                            label_beyond_threshold = FALSE))$gene,
+                  c("SMALL_UP", "SMALL_DOWN", "MANUAL"))
+})

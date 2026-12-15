@@ -1,3 +1,10 @@
+# PubOmixR 0.3.6
+
+- `vizVolcano()` and `vizGSEAVolcano()` now automatically label only
+  significant genes beyond the fold-change cutoff. Use
+  `label_beyond_threshold = FALSE` to include significant smaller changes.
+  Genes requested by name can be labelled on either side of both cutoffs.
+
 # PubOmixR 0.3.5
 
 - Use ggsci's NPG palette for up to ten groups. D3 category20 still

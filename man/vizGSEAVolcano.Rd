@@ -25,7 +25,8 @@ vizGSEAVolcano(
   point_alpha = 0.7,
   label_size = 4,
   title = "GSEA Volcano Plot",
-  size_title = "Mean expression"
+  size_title = "Mean expression",
+  label_beyond_threshold = TRUE
 )
 }
 \arguments{
@@ -39,10 +40,11 @@ the most significant upregulated and downregulated pathways will be selected.}
 a default distinct palette (from \code{vizQuadrantScatter}) is used.}
 
 \item{label_genes}{Character vector of specific gene symbols to label in the
-volcano plot, or \code{NULL}.}
+volcano plot regardless of either cutoff, or \code{NULL}.}
 
 \item{top_n_genes_per_pathway}{Integer. Number of top up- and down-regulated
-member genes to label per pathway. Default is \code{5}.}
+member genes to label per pathway, ranked by adjusted p-value. Default
+is \code{5}.}
 
 \item{species}{Character. \code{"human"} or \code{"mouse"}. Used to fetch
 pathway gene lists. Default is \code{"human"}.}
@@ -88,6 +90,11 @@ or an L-shaped axis border when \code{FALSE}. Default is \code{TRUE}.}
 legend, shown when \code{baseMean_col} is present. Its keys are the
 means themselves (10, 100, 1,000), while point sizes follow
 \code{log10(baseMean + 1)}. Default is \code{"Mean expression"}.}
+
+\item{label_beyond_threshold}{Logical. By default (\code{TRUE}), automatic
+labels require both \code{padj < padj_cutoff} and
+\code{|log2FoldChange| > lfc_threshold}. Set to \code{FALSE} to rank
+significant member genes regardless of fold-change magnitude.}
 }
 \value{
 A \code{ggplot} object containing the combined plot.

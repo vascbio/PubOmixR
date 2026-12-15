@@ -12,9 +12,14 @@
 #' @param colors Character vector of colors for the selected pathways. If \code{NULL},
 #'   a default distinct palette (from \code{vizQuadrantScatter}) is used.
 #' @param label_genes Character vector of specific gene symbols to label in the
-#'   volcano plot, or \code{NULL}.
+#'   volcano plot regardless of either cutoff, or \code{NULL}.
 #' @param top_n_genes_per_pathway Integer. Number of top up- and down-regulated
-#'   member genes to label per pathway. Default is \code{5}.
+#'   member genes to label per pathway, ranked by adjusted p-value. Default
+#'   is \code{5}.
+#' @param label_beyond_threshold Logical. By default (\code{TRUE}), automatic
+#'   labels require both \code{padj < padj_cutoff} and
+#'   \code{|log2FoldChange| > lfc_threshold}. Set to \code{FALSE} to rank
+#'   significant member genes regardless of fold-change magnitude.
 #' @param species Character. \code{"human"} or \code{"mouse"}. Used to fetch
 #'   pathway gene lists. Default is \code{"human"}.
 #' @param lfc_col Character. Column name in \code{gsea_res$ranks} containing
@@ -70,7 +75,8 @@ vizGSEAVolcano <- function(
   point_alpha = 0.7,
   label_size = 4,
   title = "GSEA Volcano Plot",
-  size_title = "Mean expression"
+  size_title = "Mean expression",
+  label_beyond_threshold = TRUE
 ) {
   # ── Check required packages ──────────────────────────────────────────────────
   if (!requireNamespace("ggplot2", quietly = TRUE)) {
@@ -372,13 +378,14 @@ vizGSEAVolcano <- function(
   y_top <- max_y + shift_y + max_y * 0.08
   label_y_max <- y_top - (max_y * 0.04)
 
-  genes_to_label <- label_genes
+  automatic_labels <- character()
+  minimum_change <- if (label_beyond_threshold) lfc_threshold else 0
   if (top_n_genes_per_pathway > 0) {
     for (pw in pathways) {
       sub_up <- dplyr::filter(
         pw_genes_df,
         pathway == pw,
-        .data[[lfc_col]] > 0,
+        .data[[lfc_col]] > minimum_change,
         .data[[padj_col]] < padj_cutoff
       )
       sub_up <- dplyr::arrange(sub_up, .data[[padj_col]])
@@ -386,23 +393,31 @@ vizGSEAVolcano <- function(
       sub_down <- dplyr::filter(
         pw_genes_df,
         pathway == pw,
-        .data[[lfc_col]] < 0,
+        .data[[lfc_col]] < -minimum_change,
         .data[[padj_col]] < padj_cutoff
       )
       sub_down <- dplyr::arrange(sub_down, .data[[padj_col]])
       sub_down <- utils::head(sub_down, top_n_genes_per_pathway)
-      genes_to_label <- unique(c(genes_to_label, sub_up$gene, sub_down$gene))
+      automatic_labels <- unique(c(automatic_labels, sub_up$gene, sub_down$gene))
     }
   }
-  if (length(genes_to_label) > 0) {
+  if (length(automatic_labels) > 0 || length(label_genes) > 0) {
     if (!requireNamespace("ggrepel", quietly = TRUE)) {
       warning("Package 'ggrepel' is needed for labels.")
     } else {
-      label_df <- dplyr::filter(
-        pw_genes_df,
-        gene %in% genes_to_label,
-        layer_idx == 1
-      )
+      eligible <- pw_genes_df$gene %in% automatic_labels
+      if (label_beyond_threshold) {
+        eligible <- eligible & pw_genes_df[[padj_col]] < padj_cutoff &
+          abs(pw_genes_df[[lfc_col]]) > lfc_threshold
+      }
+      label_rows <- which(pw_genes_df$layer_idx == 1 &
+                            (eligible | pw_genes_df$gene %in% label_genes))
+      label_df <- pw_genes_df[label_rows, ]
+      other_labels <- df_grey[df_grey[[gene_col]] %in% label_genes, ]
+      if (nrow(other_labels)) {
+        other_labels$gene <- other_labels[[gene_col]]
+        label_df <- dplyr::bind_rows(label_df, other_labels)
+      }
       p_volc <- p_volc + ggrepel::geom_text_repel(
         data = label_df,
         ggplot2::aes(x = .data[[lfc_col]], y = y_pos, label = gene, color = pathway),

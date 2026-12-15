@@ -37,7 +37,8 @@ vizVolcano(
   title_down = NULL,
   title_wrap = 50,
   base_size = 13,
-  size_title = "Mean expression"
+  size_title = "Mean expression",
+  label_beyond_threshold = TRUE
 )
 }
 \arguments{
@@ -107,7 +108,8 @@ at the default \code{base_size}.}
 If \code{FALSE}, use half open (L-shaped) border. Default is \code{TRUE}.}
 
 \item{top_n_labels}{Integer. Number of most significant genes (by padj) to
-label. Default is \code{10}. If 0, no top genes are labeled.}
+label in each direction. Default is \code{10}. If 0, only genes named
+in \code{label_genes} are labeled.}
 
 \item{show_low_counts}{Logical. Whether to display the count of significant
 genes that fall below the \code{lfc_threshold}. Default is \code{FALSE}.}
@@ -134,7 +136,8 @@ Both automatic and supplied limits have the usual axis padding.}
 Default is \code{NULL}.}
 
 \item{label_genes}{Character vector of gene symbols to label on the plot,
-or \code{NULL} (no labels). Default is \code{NULL}.}
+regardless of either cutoff, or \code{NULL} to use only automatic
+labels. Default is \code{NULL}.}
 
 \item{gene_col}{Character. Column name in \code{res} that holds gene
 symbols, used when \code{label_genes} is not NULL.
@@ -167,10 +170,15 @@ legend, shown when \code{baseMean_col} is present: for example
 \code{"Mean normalized count"}. Its keys are the means themselves
 (10, 100, 1,000), while point sizes follow \code{log10(baseMean + 1)}.
 Default is \code{"Mean expression"}.}
+
+\item{label_beyond_threshold}{Logical. By default (\code{TRUE}), automatic
+labels require both \code{padj < padj_cutoff} and
+\code{|log2FoldChange| > lfc_threshold}. Set to \code{FALSE} to rank
+significant genes by adjusted p-value regardless of fold-change magnitude.}
 }
 \value{
 A \code{ggplot} object (invisibly). The plot is drawn as a side
-effect.
+  effect.
 }
 \description{
 Generates a publication-quality volcano plot from differential expression
@@ -178,11 +186,11 @@ results. Works with DESeq2, edgeR, limma, or any table containing a log2
 fold-change column and an adjusted p-value column. Genes are colored by
 significance and fold-change magnitude:
 \itemize{
-\item \strong{Red}: significant (adjusted p < \code{padj_cutoff}) and
-\code{|log2FoldChange| > lfc_threshold} (large change)
-\item \strong{Light blue}: significant but
-\code{|log2FoldChange| <= lfc_threshold} (small change)
-\item \strong{Grey}: not significant
+  \item \strong{Red}: significant (adjusted p < \code{padj_cutoff}) and
+    \code{|log2FoldChange| > lfc_threshold} (large change)
+  \item \strong{Light blue}: significant but
+    \code{|log2FoldChange| <= lfc_threshold} (small change)
+  \item \strong{Grey}: not significant
 }
 }
 \details{

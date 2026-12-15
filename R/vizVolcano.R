@@ -63,7 +63,12 @@
 #' @param full_border Logical. If \code{TRUE}, use a fully closed box border.
 #'   If \code{FALSE}, use half open (L-shaped) border. Default is \code{TRUE}.
 #' @param top_n_labels Integer. Number of most significant genes (by padj) to
-#'   label. Default is \code{10}. If 0, no top genes are labeled.
+#'   label in each direction. Default is \code{10}. If 0, only genes named
+#'   in \code{label_genes} are labeled.
+#' @param label_beyond_threshold Logical. By default (\code{TRUE}), automatic
+#'   labels require both \code{padj < padj_cutoff} and
+#'   \code{|log2FoldChange| > lfc_threshold}. Set to \code{FALSE} to rank
+#'   significant genes by adjusted p-value regardless of fold-change magnitude.
 #' @param show_low_counts Logical. Whether to display the count of significant
 #'   genes that fall below the \code{lfc_threshold}. Default is \code{FALSE}.
 #' @param label_arrows Logical. Whether to use arrows to connect gene labels to
@@ -106,7 +111,8 @@
 #'   (e.g. \code{c(0, 50)}), or \code{NULL} for automatic limits.
 #'   Default is \code{NULL}.
 #' @param label_genes Character vector of gene symbols to label on the plot,
-#'   or \code{NULL} (no labels). Default is \code{NULL}.
+#'   regardless of either cutoff, or \code{NULL} to use only automatic
+#'   labels. Default is \code{NULL}.
 #' @param gene_col Character. Column name in \code{res} that holds gene
 #'   symbols, used when \code{label_genes} is not NULL.
 #'   Default is \code{"symbol"}.
@@ -169,7 +175,8 @@ vizVolcano <- function(
   title_down = NULL,
   title_wrap = 50,
   base_size = 13,
-  size_title = "Mean expression"
+  size_title = "Mean expression",
+  label_beyond_threshold = TRUE
 ) {
   # ── Check that ggplot2 is available ────────────────────────────────────────
   if (!requireNamespace("ggplot2", quietly = TRUE)) {
@@ -489,53 +496,47 @@ vizVolcano <- function(
   p <- p + ggplot2::coord_cartesian(xlim = c(x_lo, x_hi), ylim = ylim, clip = "off")
 
   # ── Optional gene labels ─────────────────────────────────────────────────
-  genes_to_label <- c()
-  if (!is.null(label_genes)) {
-    genes_to_label <- label_genes
-  }
-  if (top_n_labels > 0) {
-    sig_df <- df[df$.padj < padj_cutoff, ]
-
-    # Top N up-regulated
-    sig_up <- sig_df[sig_df$.lfc > 0, ]
-    if (nrow(sig_up) > 0) {
-      top_up <- sig_up[order(sig_up$.padj, decreasing = FALSE), ]
-      top_genes_up <- utils::head(top_up[[gene_col]], top_n_labels)
-      genes_to_label <- unique(c(genes_to_label, top_genes_up))
+  labelled <- df[[gene_col]] %in% label_genes
+  if (top_n_labels > 0 && gene_col %in% names(df)) {
+    minimum_change <- if (label_beyond_threshold) lfc_threshold else 0
+    significant <- which(df$.padj < padj_cutoff)
+    ranked <- significant[order(df$.padj[significant])]
+    up <- ranked[df$.lfc[ranked] > minimum_change]
+    down <- ranked[df$.lfc[ranked] < -minimum_change]
+    if (label_beyond_threshold) {
+      # Select rows, so another row sharing the symbol cannot pick up the label.
+      up <- up[!duplicated(df[[gene_col]][up])]
+      down <- down[!duplicated(df[[gene_col]][down])]
     }
-
-    # Top N down-regulated
-    sig_down <- sig_df[sig_df$.lfc < 0, ]
-    if (nrow(sig_down) > 0) {
-      top_down <- sig_down[order(sig_down$.padj, decreasing = FALSE), ]
-      top_genes_down <- utils::head(top_down[[gene_col]], top_n_labels)
-      genes_to_label <- unique(c(genes_to_label, top_genes_down))
+    chosen <- c(utils::head(up, top_n_labels), utils::head(down, top_n_labels))
+    if (label_beyond_threshold) {
+      labelled[chosen] <- TRUE
+    } else {
+      labelled <- labelled | df[[gene_col]] %in% df[[gene_col]][chosen]
     }
   }
 
-  if (length(genes_to_label) > 0 && gene_col %in% colnames(df)) {
+  if (any(labelled)) {
+    label_df <- df[labelled, ]
+    label_df$label_color <- vapply(
+      as.character(label_df$category),
+      function(cat) {
+        if (cat == "NS") {
+          "grey10"
+        } else if (cat %in% names(color_map)) {
+          darken_color(color_map[[cat]])
+        } else {
+          "black"
+        }
+      },
+      character(1)
+    )
     if (!requireNamespace("ggrepel", quietly = TRUE)) {
       warning(
         "Package 'ggrepel' is needed for gene labels. ",
         "Install it with: install.packages('ggrepel'). ",
         "Falling back to geom_text()."
       )
-      label_df <- df[df[[gene_col]] %in% genes_to_label, ]
-
-      # Map category to darkened color
-      label_df$label_color <- sapply(
-        as.character(label_df$category),
-        function(cat) {
-          if (cat == "NS") {
-            "grey10"
-          } else if (cat %in% names(color_map)) {
-            darken_color(color_map[[cat]])
-          } else {
-            "black"
-          }
-        }
-      )
-
       p <- p +
         ggplot2::geom_text(
           data = label_df,
@@ -546,22 +547,6 @@ vizVolcano <- function(
           show.legend = FALSE
         )
     } else {
-      label_df <- df[df[[gene_col]] %in% genes_to_label, ]
-
-      # Map category to darkened color
-      label_df$label_color <- sapply(
-        as.character(label_df$category),
-        function(cat) {
-          if (cat == "NS") {
-            "grey10"
-          } else if (cat %in% names(color_map)) {
-            darken_color(color_map[[cat]])
-          } else {
-            "black"
-          }
-        }
-      )
-
       arrow_opt <- if (label_arrows) {
         grid::arrow(length = grid::unit(0.015, "npc"), type = "closed")
       } else {
