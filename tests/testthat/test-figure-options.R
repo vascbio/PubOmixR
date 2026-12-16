@@ -72,6 +72,26 @@ test_that("vizVolcano sizes every text with base_size", {
   expect_error(draw(base_size = "large"), "positive number")
 })
 
+test_that("MA and volcano group names share the same size at each base_size", {
+  pdf(NULL)
+  on.exit(dev.off(), add = TRUE)
+  de <- .de_human()
+  ma_data <- data.frame(average = de$baseMean, lfc = de$log2FoldChange, padj = de$padj)
+  groups <- c("Control", "Treated")
+  is_heading <- function(layer) {
+    inherits(layer$geom, "GeomText") && all(groups %in% layer$aes_params$label)
+  }
+  for (base_size in c(13, 18)) {
+    volcano <- suppressMessages(vizVolcano(de, title_up = "Treated", title_down = "Control",
+                                           top_n_labels = 0, base_size = base_size))
+    ma <- vizMA(ma_data, group_up = "Treated", group_down = "Control", base_size = base_size)
+    ma_headings <- Filter(.is_geom("GeomLabel"), ma$layers)
+    expect_setequal(vapply(ma_headings, function(layer) layer$aes_params$label, ""), groups)
+    sizes <- vapply(ma_headings, function(layer) layer$aes_params$size, numeric(1))
+    expect_equal(unname(sizes), rep(.layer_size(volcano, is_heading), 2))
+  }
+})
+
 test_that("vizEnrichment ORA dot plots size text with base_size and use col_up/col_down", {
   skip_if_not_installed("patchwork")
   for (base_size in c(13, 18)) {

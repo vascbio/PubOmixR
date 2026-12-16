@@ -29,8 +29,9 @@ and an optional `gene` column for labels.}
 \item{lfc_threshold, }{padj_cutoff Absolute log2 fold change and adjusted
 p-value cutoffs. A change must be strictly beyond both cutoffs.}
 
-\item{group_up, }{group_down Name shown in the upper and lower right
-corners, respectively.}
+\item{group_up, group_down}{Name shown in the upper and lower right
+corners, respectively. The names use 1.2 times \code{base_size} in points,
+as in \code{\link[=vizVolcano]{vizVolcano()}}.}
 
 \item{mean_log}{Whether average expression is already log-transformed.}
 

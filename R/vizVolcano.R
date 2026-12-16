@@ -463,7 +463,7 @@ vizVolcano <- function(
     lines <- lengths(strsplit(labels, "\n", fixed = TRUE))
     # The size of a plot title. Grid sets lines 1.2 font sizes apart and
     # a line of Helvetica rises about 0.72 of one.
-    title_size <- base_size * 1.2
+    title_size <- .group_title_size(base_size)
     line_gap <- title_size * 1.2
     heights <- 0.72 * title_size + (lines - 1L) * line_gap
     extra <- (max(lines) - 1L) * line_gap

@@ -1,3 +1,8 @@
+# PubOmixR 0.3.8
+
+- Size the group names on MA plots like the group names on volcano plots.
+
+
 # PubOmixR 0.3.7
 
 - Add MA plots with volcano colours, group names and point sizes based on adjusted p-values.

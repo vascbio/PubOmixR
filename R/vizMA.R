@@ -10,7 +10,8 @@
 #' @param lfc_threshold, padj_cutoff Absolute log2 fold change and adjusted
 #'   p-value cutoffs. A change must be strictly beyond both cutoffs.
 #' @param group_up, group_down Name shown in the upper and lower right
-#'   corners, respectively.
+#'   corners, respectively. The names use 1.2 times `base_size` in points,
+#'   as in [vizVolcano()].
 #' @param mean_log Whether average expression is already log-transformed.
 #' @param top_n_labels Maximum automatic labels in each direction.
 #' @param label_beyond_threshold Limit automatic labels to genes beyond
@@ -100,7 +101,8 @@ vizMA <- function(res, lfc_threshold = 1, padj_cutoff = 0.05,
     if (is.null(name) || !nzchar(name)) return(NULL)
     ggplot2::annotate("label", x = Inf, y = height,
                       label = paste(strwrap(name, width = 26), collapse = "\n"),
-                      size = 3.7 * base_size / 13, hjust = 1.06, vjust = vjust,
+                      size = .group_title_size(base_size) / ggplot2::.pt,
+                      hjust = 1.06, vjust = vjust,
                       colour = .darken_change(colours[side]), fill = "#FFFFFFE6",
                       linewidth = 0, fontface = "plain")
   }

@@ -23,6 +23,9 @@ theme_pubomixr <- function(base_size = 13, base_family = "") {
   base_size / 13
 }
 
+# Group names use the plot title's size in points.
+.group_title_size <- function(base_size) 1.2 * base_size
+
 .pubomixr_theme <- function(base_size = 13, base_family = "", border_width = 0.2,
                             full_border = TRUE, legend_position = "bottom") {
   line <- ggplot2::element_line(colour = "black", linewidth = border_width)
