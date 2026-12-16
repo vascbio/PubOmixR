@@ -89,10 +89,12 @@ Stored as an attribute on the returned \code{patchwork} object for use with
 \item{title}{Character or \code{NULL}. Overall plot title, or a character
 vector of length 2 specifying \code{c(title_up, title_down)}. Default \code{NULL}.}
 
-\item{title_up}{Character. Title for the up-regulated dot plot panel.
+\item{title_up}{Character. Title for the up-regulated dot plot panel, and
+the up side's name in the ORA bar plot's key (0.3.9).
 Default \code{"Up"}.}
 
-\item{title_down}{Character. Title for the down-regulated dot plot panel.
+\item{title_down}{Character. Title for the down-regulated dot plot panel,
+and the down side's name in the ORA bar plot's key (0.3.9).
 Default \code{"Down"}.}
 
 \item{showCategory_up}{Integer or \code{NULL}. Specific number of top

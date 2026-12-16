@@ -106,11 +106,13 @@ test_that("vizEnrichment ORA dot plots size text with base_size and use col_up/c
     expect_equal(as.numeric(plot$patches$annotation$theme$plot.title$size), 1.2 * scale)
   }
 
-  # An empty direction keeps its title, sized with the rest.
+  # An empty direction takes no room (0.3.9): the other panel alone,
+  # sized as the rest.
   ora <- .ora_human()
   ora$down <- ora$down[0, ]
   one_sided <- vizEnrichment(ora, type = "dot", base_size = 26)
-  expect_equal(one_sided[[2]]$theme$text$size, 22)
+  expect_false(inherits(one_sided, "patchwork"))
+  expect_equal(one_sided$theme$text$size, 26)
 
   gradient_start <- function(panel) panel$scales$get_scales("fill")$palette(0)
   plot <- vizEnrichment(.ora_human(), type = "dot")

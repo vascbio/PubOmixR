@@ -78,9 +78,11 @@
 #' @param ylim Numeric vector of length 2 or \code{NULL}. Custom y-axis limits.
 #' @param title Character or \code{NULL}. Overall plot title, or a character
 #'   vector of length 2 specifying \code{c(title_up, title_down)}. Default \code{NULL}.
-#' @param title_up Character. Title for the up-regulated dot plot panel.
+#' @param title_up Character. Title for the up-regulated dot plot panel, and
+#'   the up side's name in the ORA bar plot's key (0.3.9).
 #'   Default \code{"Up"}.
-#' @param title_down Character. Title for the down-regulated dot plot panel.
+#' @param title_down Character. Title for the down-regulated dot plot panel,
+#'   and the down side's name in the ORA bar plot's key (0.3.9).
 #'   Default \code{"Down"}.
 #' @param showCategory_up Integer or \code{NULL}. Specific number of top
 #'   up-regulated (or positive NES) terms to display. If provided, overrides the up
@@ -294,6 +296,7 @@ vizEnrichment <- function(
         showCategory,
         showCategory_up = showCategory_up,
         showCategory_down = showCategory_down,
+        side_labels = c(up = title_up, down = title_down),
         geneset_label = geneset_label,
         pvalue_type = pvalue_type,
         label_wrap = label_wrap,
@@ -626,6 +629,7 @@ vizEnrichment <- function(
   base_size = 13,
   col_up = .change_colours[["up"]],
   col_down = .change_colours[["down"]],
+  side_labels = c(up = "Up", down = "Down"),
   ...
 ) {
   text_scale <- .text_scale(base_size)
@@ -634,6 +638,21 @@ vizEnrichment <- function(
   n_cats <- .parse_show_category(n, showCategory_up = showCategory_up, showCategory_down = showCategory_down)
   up_top <- .filter_top_ora(up_data, n_cats$up)
   dn_top <- .filter_top_ora(dn_data, n_cats$down)
+  # The key names each side (0.3.9): before, nothing said which side was
+  # which. With one side only, its bars start at zero and its names sit
+  # beside them, with no empty half.
+  keys <- c(Up = unname(side_labels[["up"]]), Down = unname(side_labels[["down"]]))
+  if (is.null(up_top) != is.null(dn_top)) {
+    return(.viz_ora_bar_one_side(
+      if (is.null(up_top)) dn_top else up_top,
+      if (is.null(up_top)) "Down" else "Up",
+      keys = keys, pv_col = pv_col, pv_axis_label = pv_axis_label,
+      geneset_label = geneset_label, label_wrap = label_wrap,
+      border_width = border_width, full_border = full_border,
+      xlim = xlim, ylim = ylim, title = title, base_size = base_size,
+      col = if (is.null(up_top)) col_down else col_up
+    ))
+  }
   if (!is.null(up_top)) {
     up_top$direction <- "Up"
     up_top$score <- -log10(up_top[[pv_col]])
@@ -694,7 +713,8 @@ vizEnrichment <- function(
       size = 3.5 * text_scale,
       color = "black"
     ) +
-    ggplot2::scale_fill_manual(values = c(Up = col_up, Down = col_down), guide = "none") +
+    ggplot2::scale_fill_manual(values = c(Up = col_up, Down = col_down), labels = keys,
+                               breaks = c("Up", "Down"), name = NULL) +
     ggplot2::labs(
       title = title,
       x = pv_axis_label,
@@ -708,9 +728,40 @@ vizEnrichment <- function(
                       base_size = base_size) +
     ggplot2::theme(
       axis.text.y = ggplot2::element_blank(),
-      axis.ticks.y = ggplot2::element_blank()
+      axis.ticks.y = ggplot2::element_blank(),
+      legend.position = "top"
     )
 
+  if (!is.null(ylim)) {
+    p <- p + ggplot2::coord_cartesian(ylim = ylim)
+  }
+  p
+}
+
+
+# One side of an ORA bar plot (0.3.9): the bars from zero, the most
+# significant at the top, the names as the y axis's labels, and the key
+# naming the side.
+.viz_ora_bar_one_side <- function(df, side, keys, pv_col, pv_axis_label,
+                                  geneset_label, label_wrap, border_width,
+                                  full_border, xlim, ylim, title, base_size, col) {
+  df$score <- -log10(df[[pv_col]])
+  df$direction <- side
+  df$term_name <- .wrap_text(df$term_name, width = label_wrap)
+  df <- df[order(df$score), ]
+  df$term_name <- factor(df$term_name, levels = unique(df$term_name))
+  limits_x <- if (is.null(xlim)) c(0, max(df$score, na.rm = TRUE) * 1.05) else xlim
+  p <- ggplot2::ggplot(df, ggplot2::aes(x = score, y = term_name, fill = direction)) +
+    .add_stripes(length(levels(df$term_name))) +
+    ggplot2::geom_col(width = 0.7) +
+    ggplot2::scale_fill_manual(values = stats::setNames(col, side), labels = keys[side],
+                               breaks = side, name = NULL) +
+    ggplot2::labs(title = title, x = pv_axis_label, y = geneset_label) +
+    ggplot2::scale_x_continuous(limits = limits_x, expand = ggplot2::expansion(mult = c(0, 0.02)),
+                                labels = .decimal_labels) +
+    .theme_enrichment(border_width = border_width, full_border = full_border,
+                      base_size = base_size) +
+    ggplot2::theme(axis.ticks.y = ggplot2::element_blank(), legend.position = "top")
   if (!is.null(ylim)) {
     p <- p + ggplot2::coord_cartesian(ylim = ylim)
   }
@@ -816,6 +867,19 @@ vizEnrichment <- function(
     p
   }
 
+  # A side with no terms takes no room (0.3.9): the other side's panel is
+  # drawn alone, at the full width, so its axis keeps its numbers apart.
+  # Before, an empty half kept only its title.
+  if (is.null(up_top) != is.null(dn_top)) {
+    p <- if (is.null(up_top)) .make_panel(dn_top, title_down, col_down) else .make_panel(up_top, title_up, col_up)
+    if (!is.null(title) && length(title) == 1) {
+      p <- p + ggplot2::labs(subtitle = p$labels$title, title = title) +
+        ggplot2::theme(plot.subtitle = ggplot2::element_text(hjust = 0.5))
+    }
+    attr(p, "width") <- width
+    attr(p, "height") <- height
+    return(p)
+  }
   p_up <- .make_panel(up_top, title_up, col_up)
   p_dn <- .make_panel(dn_top, title_down, col_down)
 

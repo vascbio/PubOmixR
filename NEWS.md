@@ -1,3 +1,15 @@
+# PubOmixR 0.3.9
+
+- `vizEnrichment()`'s over-representation dot plot draws a side with no
+  terms as nothing: the other side's panel takes the whole width, so its
+  Gene Ratio numbers stay apart. Before, the empty side kept half the
+  width with only its title.
+- Its over-representation bar plot names its sides in a key at the top,
+  from `title_up` and `title_down` (as the dot plot's panels). With one
+  side only, the bars start at zero, the most significant at the top, the
+  names beside them as the axis's labels, and no empty half.
+
+
 # PubOmixR 0.3.8
 
 - Size the group names on MA plots like the group names on volcano plots.

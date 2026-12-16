@@ -218,3 +218,39 @@ test_that("sentence case keeps acronyms and mixed-case names", {
     )
   )
 })
+
+test_that("a side with no terms takes no room in the ORA dot plot (0.3.9)", {
+  both <- .ora_human()
+  plot <- vizEnrichment(both, type = "dot", title_up = "Higher in R1881", title_down = "Higher in Vehicle")
+  expect_s3_class(plot, "patchwork")
+  up_only <- both
+  up_only$down <- up_only$down[0, ]
+  one <- vizEnrichment(up_only, type = "dot", title_up = "Higher in R1881", title_down = "Higher in Vehicle")
+  expect_false(inherits(one, "patchwork"))
+  expect_s3_class(one, "ggplot")
+  expect_identical(one$labels$title, "Higher in R1881")
+  expect_setequal(as.character(one$data$term_name), .wrap_text(both$up$term_name))
+  titled <- vizEnrichment(up_only, type = "dot", title = "R1881 vs Vehicle", title_up = "Higher in R1881")
+  expect_identical(titled$labels$title, "R1881 vs Vehicle")
+  expect_identical(titled$labels$subtitle, "Higher in R1881")
+})
+
+test_that("the ORA bar plot names its sides, and one side has no empty half (0.3.9)", {
+  both <- .ora_human()
+  plot <- vizEnrichment(both, type = "bar", title_up = "Higher in R1881", title_down = "Higher in Vehicle")
+  built <- ggplot2::ggplot_build(plot)
+  fill <- plot$scales$get_scales("fill")
+  expect_identical(unname(fill$get_labels(c("Up", "Down"))), c("Higher in R1881", "Higher in Vehicle"))
+  expect_identical(plot$theme$legend.position, "top")
+  down_only <- both
+  down_only$up <- down_only$up[0, ]
+  one <- vizEnrichment(down_only, type = "bar", title_up = "Higher in R1881", title_down = "Higher in Vehicle")
+  built <- ggplot2::ggplot_build(one)
+  x <- built$layout$panel_params[[1]]$x.range
+  expect_gte(x[[1]], 0)
+  expect_true(all(one$data$score > 0))
+  expect_identical(levels(one$data$term_name)[nlevels(one$data$term_name)], "Cell cycle")
+  expect_false(inherits(one$theme$axis.text.y, "element_blank"))
+  fill <- one$scales$get_scales("fill")
+  expect_identical(unname(fill$get_labels("Down")), "Higher in Vehicle")
+})
